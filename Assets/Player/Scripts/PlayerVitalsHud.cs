@@ -27,6 +27,8 @@ namespace AshenPaw
         private float healthFramePadding, staminaFramePadding;
         private float trailUnitsPerSecond;
         private float trailWaitUntil;
+        private RawImage staminaTrail;
+        private float staminaTrailWaitUntil, shownStaminaMax = -1f;
         public RectTransform AbilityIcons => abilityIcons;
 
         private void OnEnable()
@@ -38,6 +40,12 @@ namespace AshenPaw
             initialized = true;
             healthTileWidth = healthFillImage.rectTransform.rect.width;
             staminaTileWidth = staminaFillImage.rectTransform.rect.width;
+            staminaTrail = Instantiate(staminaFillImage, staminaFillImage.transform.parent);
+            staminaTrail.name = "Stamina Trail";
+            staminaTrail.transform.SetSiblingIndex(staminaFillImage.transform.GetSiblingIndex());
+            staminaTrail.texture = Texture2D.whiteTexture;
+            staminaTrail.color = new Color32(196, 169, 104, 230);
+            staminaTrail.raycastTarget = false;
             healthUnitsPerPoint = healthTileWidth / Mathf.Max(1f, baseHealth);
             staminaUnitsPerPoint = staminaTileWidth / Mathf.Max(1f, baseStamina);
             healthFramePadding = healthMeter.rect.width - healthTileWidth;
@@ -51,6 +59,7 @@ namespace AshenPaw
             UpdateHealth();
             SetWidth(damageTrail, healthFillImage.rectTransform.rect.width);
             UpdateFillTexture(healthFillImage, healthTileWidth, 4f, Time.time);
+            shownStaminaMax = -1f;
             UpdateStamina();
         }
 
@@ -59,7 +68,25 @@ namespace AshenPaw
             maximum = Mathf.Max(0f, maximum);
             current = Mathf.Clamp(current, 0f, maximum);
             SetWidth(staminaMeter, staminaFramePadding + maximum * staminaUnitsPerPoint);
-            SetWidth(staminaFillImage.rectTransform, current * staminaUnitsPerPoint);
+            float width = current * staminaUnitsPerPoint;
+            float previousWidth = staminaFillImage.rectTransform.rect.width;
+            SetWidth(staminaFillImage.rectTransform, width);
+
+            var trail = staminaTrail.rectTransform;
+            if (maximum != shownStaminaMax || width >= trail.rect.width)
+            {
+                SetWidth(trail, width);
+                staminaTrailWaitUntil = 0f;
+            }
+            else
+            {
+                if (width < previousWidth)
+                    staminaTrailWaitUntil = Time.time + 0.18f;
+                if (Time.time >= staminaTrailWaitUntil)
+                    SetWidth(trail, Mathf.MoveTowards(trail.rect.width, width, Time.deltaTime * staminaTileWidth * 0.95f));
+            }
+            shownStaminaMax = maximum;
+            staminaTrail.enabled = trail.rect.width > width + 0.01f;
             UpdateFillTexture(staminaFillImage, staminaTileWidth, 2.5f, Time.time);
         }
 

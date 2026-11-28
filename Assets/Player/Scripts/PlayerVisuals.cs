@@ -33,9 +33,14 @@ namespace AshenPaw
         private readonly float[] trailAge = new float[TrailSamples + 1];
         private int trailIndex;
         private float nextTrail;
-        private ParticleSystem contactParticles;
+        private ParticleSystem contactParticles, deathAsh, respawnAsh;
+        private MaterialPropertyBlock bodyProperties;
+        private int ashEmitted, respawnAshEmitted;
+        private static readonly int AshDissolve = Shader.PropertyToID("_AshDissolve");
         [SerializeField] private AnimationClip parryStance;
         [SerializeField] private AnimationClip criticalBite;
+        [SerializeField] private AnimationClip deathAnimation;
+        internal float DeathAnimationLength => deathAnimation != null ? deathAnimation.length : 0f;
         private SpriteRenderer biteTorso, biteHead, biteJaw;
         private Sprite biteSource;
         private RuntimeAnimatorController cachedController;
@@ -219,7 +224,7 @@ namespace AshenPaw
         private void EmitContact(Vector2 origin, Vector2 velocity, Color color, int count, float spread)
         {
             if (!isActiveAndEnabled || contactMaterial == null || bodySprite == null) return;
-            if (contactParticles == null) CreateContactParticles();
+            if (contactParticles == null) contactParticles = CreateParticles("Contact particles", 0.65f, 48, -1);
             if (!contactParticles.isPlaying) contactParticles.Play();
             var particle = new ParticleSystem.EmitParams { position = origin, startColor = color };
             for (int i = 0; i < count; i++)
@@ -233,24 +238,24 @@ namespace AshenPaw
             }
         }
 
-        private void CreateContactParticles()
+        private ParticleSystem CreateParticles(string name, float gravity, int limit, int sortingOffset)
         {
-            var effect = new GameObject("Contact particles", typeof(ParticleSystem));
+            var effect = new GameObject(name, typeof(ParticleSystem));
             effect.hideFlags = HideFlags.DontSave;
             effect.transform.SetParent(transform, false);
-            contactParticles = effect.GetComponent<ParticleSystem>();
-            contactParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var particles = effect.GetComponent<ParticleSystem>();
+            particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
-            var main = contactParticles.main;
+            var main = particles.main;
             main.playOnAwake = false;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 48;
-            main.gravityModifier = 0.65f;
-            var emission = contactParticles.emission;
+            main.maxParticles = limit;
+            main.gravityModifier = gravity;
+            var emission = particles.emission;
             emission.enabled = false;
-            var shape = contactParticles.shape;
+            var shape = particles.shape;
             shape.enabled = false;
-            var fade = contactParticles.colorOverLifetime;
+            var fade = particles.colorOverLifetime;
             fade.enabled = true;
             var gradient = new Gradient();
             gradient.SetKeys(
@@ -261,13 +266,68 @@ namespace AshenPaw
             var renderer = effect.GetComponent<ParticleSystemRenderer>();
             renderer.sharedMaterial = contactMaterial;
             renderer.sortingLayerID = bodySprite.sortingLayerID;
-            renderer.sortingOrder = bodySprite.sortingOrder - 1;
+            renderer.sortingOrder = bodySprite.sortingOrder + sortingOffset;
+            return particles;
+        }
+
+        private void SetAshDissolve(float progress)
+        {
+            bodyProperties ??= new MaterialPropertyBlock();
+            bodySprite.GetPropertyBlock(bodyProperties);
+            bodyProperties.SetFloat(AshDissolve, progress);
+            bodySprite.SetPropertyBlock(bodyProperties);
+        }
+
+        private void UpdateDeathAsh(float progress)
+        {
+            if (progress <= 0f || bodySprite == null) return;
+            SetAshDissolve(progress);
+            if (contactMaterial == null) return;
+
+            int count = Mathf.RoundToInt(progress * 58f);
+            if (count <= ashEmitted) return;
+            if (deathAsh == null) deathAsh = CreateParticles("Death ash", -0.08f, 64, 1);
+            if (!deathAsh.isPlaying) deathAsh.Play();
+
+            Bounds bounds = bodySprite.bounds;
+            while (ashEmitted < count)
+            {
+                Vector2 offset = Random.insideUnitCircle;
+                Vector3 origin = bounds.center + new Vector3(offset.x * bounds.extents.x * 0.85f,
+                    offset.y * bounds.extents.y * 0.7f, 0f);
+                bool ember = ashEmitted % 8 == 0;
+                deathAsh.Emit(new ParticleSystem.EmitParams
+                {
+                    position = origin,
+                    velocity = new Vector3(Random.Range(-0.45f, 0.65f), Random.Range(0.35f, 1.2f), 0f),
+                    startColor = ember ? new Color32(148, 86, 47, 195)
+                        : Color32.Lerp(new Color32(53, 48, 56, 220), new Color32(113, 100, 91, 225), Random.value),
+                    startSize = Random.Range(0.035f, 0.085f),
+                    startLifetime = Random.Range(0.23f, 0.48f),
+                    rotation = Random.Range(0f, 90f)
+                }, 1);
+                ashEmitted++;
+            }
         }
 
         private void LateUpdate()
         {
             if (visuals == null) return;
             bool animated = animator != null && animator.runtimeAnimatorController != null;
+            if (health != null && health.IsDead && deathAnimation != null)
+            {
+                float height = feetPivot ? 0f : movement.CurrentHeight * 0.5f;
+                visuals.SetLocalPositionAndRotation(Vector3.up * height, Quaternion.identity);
+                visuals.localScale = new Vector3(originalScale.x * movement.Facing, originalScale.y, originalScale.z);
+                landingSquash = 0f;
+                spinning = false;
+                if (animated) UpdateAnimator();
+                deathAnimation.SampleAnimation(animator != null ? animator.gameObject : visuals.gameObject,
+                    Mathf.Min(health.DeathElapsed, deathAnimation.length));
+                UpdateDodgeTrail();
+                UpdateDeathAsh(health.DeathDissolve);
+                return;
+            }
             int visualFacing = combat != null && combat.IsCrossBite ? combat.CrossVisualDirection : combat != null && (combat.IsDirectionalAttack || combat.IsParrying || combat.IsCritical) ? combat.AttackFacing : movement.Facing;
             if (animated && combat != null && combat.IsDirectionalAttack && Mathf.Abs(combat.AttackDirection.y) > 0.25f)
             {
@@ -424,6 +484,48 @@ namespace AshenPaw
             }
             if (animated) UpdateAnimator();
             UpdateDodgeTrail();
+            ashEmitted = 0;
+            if (health != null && health.RespawnProgress < 1f)
+                UpdateRespawnAsh(health.RespawnProgress);
+            else
+            {
+                if (bodyProperties != null && bodyProperties.GetFloat(AshDissolve) > 0f) SetAshDissolve(0f);
+                respawnAshEmitted = 0;
+            }
+        }
+
+        private void UpdateRespawnAsh(float progress)
+        {
+            if (bodySprite == null) return;
+            float formed = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.18f, .87f, progress));
+            SetAshDissolve(1f - formed);
+            if (contactMaterial == null) return;
+
+            int count = Mathf.RoundToInt(54f * Mathf.SmoothStep(0f, 1f, progress / .55f));
+            if (count <= respawnAshEmitted) return;
+            if (respawnAsh == null) respawnAsh = CreateParticles("Respawn ash", 0f, 64, 1);
+            if (!respawnAsh.isPlaying) respawnAsh.Play();
+
+            Bounds bounds = bodySprite.bounds;
+            while (respawnAshEmitted < count)
+            {
+                Vector2 direction = Random.insideUnitCircle.normalized;
+                Vector3 offset = new Vector3(direction.x * 1.8f, direction.y * .80f, 0f) * Random.Range(.45f, 1.18f);
+                Vector3 target = bounds.center + new Vector3(Random.Range(-.65f, .65f) * bounds.extents.x,
+                    Random.Range(-.48f, .48f) * bounds.extents.y, 0f);
+                float life = Random.Range(.31f, .53f);
+                respawnAsh.Emit(new ParticleSystem.EmitParams
+                {
+                    position = target + offset,
+                    velocity = -offset / life,
+                    startColor = respawnAshEmitted % 8 == 0 ? new Color32(145, 83, 54, 210)
+                        : Color32.Lerp(new Color32(68, 60, 67, 205), new Color32(158, 135, 121, 225), Random.value),
+                    startSize = Random.Range(.033f, .087f),
+                    startLifetime = life,
+                    rotation = Random.Range(0f, 90f)
+                }, 1);
+                respawnAshEmitted++;
+            }
         }
 
         private void UpdateDodgeTrail()
@@ -477,6 +579,10 @@ namespace AshenPaw
             }
             landingSquash = 0f;
             if (contactParticles != null) contactParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (deathAsh != null) deathAsh.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (respawnAsh != null) respawnAsh.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (bodyProperties != null && bodySprite != null) SetAshDissolve(0f);
+            ashEmitted = respawnAshEmitted = 0;
         }
 
         private void OnDestroy()

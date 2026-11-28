@@ -121,8 +121,12 @@ namespace AshenPaw
             criticalRecoilTime = 0f;
             dummyMode = enabled;
             plannedAttackDistance = null;
+            lungeSelected = followUpSelected = attackLanded = false;
+            stateTime = parryStunRemaining = hurtDuration = 0f;
             Health = MaxHealth;
             capsule.enabled = true;
+            if (targetCollider != null && gameObject.activeInHierarchy)
+                Physics2D.IgnoreCollision(capsule, targetCollider);
             capsule.size = new Vector2(0.8f, 1.5f) * Size;
             capsule.offset = Vector2.up * (0.75f * Size);
             body.bodyType = enabled ? RigidbodyType2D.Kinematic : RigidbodyType2D.Dynamic;
@@ -134,6 +138,11 @@ namespace AshenPaw
             flashTime = 0f;
             ChangeState(State.Idle);
             UpdatePresentation();
+        }
+
+        internal void ResetAfterPlayerDeath()
+        {
+            if (body != null) SetDummyMode(dummyMode);
         }
 
         private void FixedUpdate() => Tick(Time.fixedDeltaTime);
@@ -149,6 +158,11 @@ namespace AshenPaw
 
         private void Tick(float dt)
         {
+            if (target != null && target.BlocksActions)
+            {
+                Stop();
+                return;
+            }
             stateTime += dt;
             flashTime = Mathf.Max(0f, flashTime - dt);
             if (dummyMode)

@@ -15,6 +15,7 @@ namespace AshenPaw.TestStage
             if (body == null || spawnPoint == null || !body.CompareTag("Player"))
                 return;
 
+            if (body.TryGetComponent(out PlayerHealth health) && health.IsDead) return;
             body.GetComponent<AshenPaw.PlayerMovement>()?.Respawn();
             body.position = spawnPoint.position;
             body.linearVelocity = Vector2.zero;

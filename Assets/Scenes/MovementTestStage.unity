@@ -1376,6 +1376,7 @@ MonoBehaviour:
   slashDamageSounds: []
   deathSounds:
   - {fileID: 8300000, guid: 462fefdb04eab6144923681413d22ece, type: 3}
+  deathImpact: {fileID: 8300000, guid: c5c3fb24115d4a649c7ff4df26b8cf48, type: 3}
   footstepVolume: 0.02
   footstepSounds:
   - {fileID: 8300000, guid: ad486af34ed90774ebfbbc612b6c0f96, type: 3}
@@ -3532,7 +3533,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4507680396735974098, guid: f30235603990a0b40af31e5a7c23ddb0, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4507680396735974098, guid: f30235603990a0b40af31e5a7c23ddb0, type: 3}
       propertyPath: m_LocalPosition.z

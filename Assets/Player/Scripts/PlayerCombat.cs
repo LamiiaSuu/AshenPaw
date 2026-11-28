@@ -196,9 +196,12 @@ namespace AshenPaw
         private float releasedCharge;
         private bool dashStrikeActive;
         private Vector2 lastDashPosition;
+        private PlayerHealth playerHealth;
+        private bool PlayerActionsBlocked => playerHealth != null && playerHealth.BlocksActions;
 
         private void Awake()
         {
+            playerHealth = GetComponent<PlayerHealth>();
             movement = GetComponent<PlayerMovement>();
             body = GetComponent<Rigidbody2D>();
             physics = gameObject.scene.GetPhysicsScene2D();
@@ -242,7 +245,7 @@ namespace AshenPaw
 
         private void Update()
         {
-            if (PauseMenu.BlocksGameplayInput) return;
+            if (PauseMenu.BlocksGameplayInput || PlayerActionsBlocked) return;
             if (GetComponent<PlayerDebug>() is PlayerDebug debug && debug.PointerOverMenu) { CancelAttack(); heavyHeld = false; Tick(Time.deltaTime); return; }
             var mouse = Mouse.current;
             var pad = Gamepad.current;
@@ -257,7 +260,7 @@ namespace AshenPaw
 
         public void QueueLightAttack()
         {
-            if (movement == null || movement.HasBufferedDodge || movement.IsHitStunned || IsCharging || attackCooldownRemaining > 0f) return;
+            if (PlayerActionsBlocked || movement == null || movement.HasBufferedDodge || movement.IsHitStunned || IsCharging || attackCooldownRemaining > 0f) return;
             heavyQueued = false;
             if (movement.IsDodging)
             {
@@ -283,6 +286,7 @@ namespace AshenPaw
 
         public void SetHeavyHeld(bool held)
         {
+            if (PlayerActionsBlocked) return;
             if (IsParrying || IsCritical || movement.HasBufferedDodge) { heavyHeld = held; return; }
             if (movement.IsHitStunned) { heavyHeld = held; return; }
             if (held && !heavyHeld && !movement.IsGrounded && !movement.IsDodging && !IsAttacking && attackCooldownRemaining <= 0f)
@@ -459,7 +463,7 @@ namespace AshenPaw
 
         public bool TryStartParry()
         {
-            if (movement == null || !movement.IsGrounded || movement.IsDodging || movement.HasBufferedDodge
+            if (PlayerActionsBlocked || movement == null || !movement.IsGrounded || movement.IsDodging || movement.HasBufferedDodge
                 || movement.IsHitStunned || IsParrying || IsCharging || IsAttacking) return false;
             if (TryGetComponent(out PlayerHealth health) && !health.TrySpendStamina(parryStaminaCost)) return false;
             AttackFacing = movement.InputFacing();

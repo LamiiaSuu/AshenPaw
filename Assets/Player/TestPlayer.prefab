@@ -188,6 +188,7 @@ MonoBehaviour:
   contactMaterial: {fileID: 2100000, guid: e58fdff675357f44a89c9c56db875c58, type: 2}
   parryStance: {fileID: 7400000, guid: 87150218993340a28114a1ffdbb3d6d8, type: 2}
   criticalBite: {fileID: 7400000, guid: 87e05facd5e1485fa3eade763f688b60, type: 2}
+  deathAnimation: {fileID: 7400000, guid: 076f05a38960ca24990b37aa263bde04, type: 2}
   upwardAttacks:
   - {fileID: 7400000, guid: d48db285e5f380248880383e252a28a2, type: 2}
   - {fileID: 7400000, guid: 240d9e1c0f76d6141a646f04fa89a137, type: 2}

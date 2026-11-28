@@ -27,6 +27,7 @@ namespace AshenPaw
         private HitCameraShake shake;
         private Rigidbody2D targetBody;
         private PlayerCombat targetCombat;
+        private PlayerHealth targetHealth;
         private float criticalFocusBlend;
         private Vector2 criticalFocusPoint;
         private Vector3 velocity;
@@ -105,6 +106,14 @@ namespace AshenPaw
             if (frozen && Time.unscaledTime >= thawAt) Thaw();
         }
 
+        internal void SnapAfterRespawn(PlayerMovement player)
+        {
+            if (target != null && target != player) return;
+            tracking = false;
+            velocity = Vector3.zero;
+            lookOffset = lookVelocity = criticalFocusBlend = 0f;
+        }
+
         private void LateUpdate()
         {
             if (frozen || PauseMenu.IsPaused) return;
@@ -117,9 +126,11 @@ namespace AshenPaw
             {
                 target.TryGetComponent(out targetBody);
                 target.TryGetComponent(out targetCombat);
+                target.TryGetComponent(out targetHealth);
             }
 
-            Vector3 desired = target.transform.position + (Vector3)framing;
+            Vector3 targetPosition = !tracking && targetBody != null ? (Vector3)targetBody.position : target.transform.position;
+            Vector3 desired = targetPosition + (Vector3)framing;
             float focusTarget = 0f;
             if (targetCombat != null && targetCombat.TryGetCriticalFocus(out Vector2 point))
             {
@@ -129,8 +140,10 @@ namespace AshenPaw
             float focusRate = focusTarget > criticalFocusBlend ? 11f : 5.5f;
             criticalFocusBlend = Mathf.Lerp(criticalFocusBlend, focusTarget, 1f - Mathf.Exp(-focusRate * Time.deltaTime));
             desired = Vector2.Lerp(desired, criticalFocusPoint, criticalFocusBlend);
-            float requestedLookOffset = GetLookOffset();
-            lookOffset = Mathf.SmoothDamp(lookOffset, requestedLookOffset, ref lookVelocity, crouchLookTime);
+            if (targetHealth != null && targetHealth.BlocksActions)
+                lookVelocity = 0f;
+            else
+                lookOffset = Mathf.SmoothDamp(lookOffset, GetLookOffset(), ref lookVelocity, crouchLookTime);
             float minViewY = levelMin.y + Mathf.Min(0f, lookOffset);
             float maxViewY = levelMax.y + Mathf.Max(0f, lookOffset);
             desired.z = transform.position.z;

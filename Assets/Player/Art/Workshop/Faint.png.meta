@@ -14,6 +14,12 @@ TextureImporter:
   - first:
       213: -6100678112777332630
     second: Faint_3
+  - first:
+      213: 6148123449783261401
+    second: Faint_6
+  - first:
+      213: 8141796142309619486
+    second: Faint_7
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -198,6 +204,50 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Faint_6
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa5ae69effa343fa8e61f950b5137676
+      internalID: 6148123449783261401
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Faint_7
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bf3cd0e130a428980818707b3b84b9c
+      internalID: 8141796142309619486
+      vertices: []
+      indices:
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -216,6 +266,8 @@ TextureImporter:
       Faint_1: 6756845158112808519
       Faint_2: 2948846694468587467
       Faint_3: -6100678112777332630
+      Faint_6: 6148123449783261401
+      Faint_7: 8141796142309619486
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

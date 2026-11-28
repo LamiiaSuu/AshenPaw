@@ -29,6 +29,7 @@ namespace AshenPaw
         [SerializeField] private AudioClip[] bluntDamageSounds;
         [SerializeField] private AudioClip[] slashDamageSounds;
         [SerializeField] private AudioClip[] deathSounds;
+        [SerializeField] private AudioClip deathImpact;
 
         [Header("Movement")]
         [SerializeField, Range(0f, 1f)] private float footstepVolume = 0.5f;
@@ -49,10 +50,12 @@ namespace AshenPaw
         private PlayerCombat combat;
         private PlayerMovement movement;
         private PlayerHealth health;
+        internal float DeathSoundDuration { get; private set; }
         private AudioSource source;
         private AudioSource roarSource;
         private AudioSource counterSource;
         private AudioSource parrySource;
+        private AudioSource deathImpactSource;
         private Coroutine roarFade;
         private Coroutine parryFade;
         private const float RoarFadeDuration = 0.04f;
@@ -118,6 +121,7 @@ namespace AshenPaw
             if (counterSource != null) counterSource.Stop();
             StopParryFade();
             if (parrySource != null) parrySource.Stop();
+            StopDeathImpact();
         }
 
         private AudioSource CreateEffectSource()
@@ -293,7 +297,33 @@ namespace AshenPaw
             Play(footstepSounds, footstepVolume, FootstepPitch);
         }
         
+        internal void PlayDeathImpact()
+        {
+            if (!isActiveAndEnabled || deathImpact == null) return;
+            if (deathImpactSource == null)
+            {
+                var group = GameAudioSettings.GetDeathImpactGroup();
+                if (group == null) return;
+                deathImpactSource = CreateEffectSource();
+                deathImpactSource.outputAudioMixerGroup = group;
+                deathImpactSource.spatialBlend = 0f;
+                deathImpactSource.priority = 16;
+            }
+            deathImpactSource.clip = deathImpact;
+            deathImpactSource.Play();
+        }
+
+        internal void StopDeathImpact()
+        {
+            if (deathImpactSource != null) deathImpactSource.Stop();
+        }
+
         private void OnEnemyHitLanded() => Play(bluntDamageSounds, healthVolume);
-        private void OnDeath() => Play(deathSounds, healthVolume);
+        private void OnDeath()
+        {
+            var clip = PickClip(deathSounds);
+            Play(clip, healthVolume);
+            DeathSoundDuration = clip != null ? clip.length / source.pitch : 0f;
+        }
     }   
 }

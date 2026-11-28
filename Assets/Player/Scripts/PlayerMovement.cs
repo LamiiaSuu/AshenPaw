@@ -153,7 +153,7 @@ namespace AshenPaw
 
         private void Update()
         {
-            if (PauseMenu.BlocksGameplayInput) return;
+            if (PauseMenu.BlocksGameplayInput || (health != null && health.BlocksActions)) return;
             Keyboard keyboard = Keyboard.current;
             Gamepad pad = Gamepad.current;
             float keyboardMove = 0f;
@@ -187,6 +187,15 @@ namespace AshenPaw
             bool wasGrounded = IsGrounded;
             clock += dt;
             IsWallSliding = false;
+            if (health != null && health.IsDead)
+            {
+                IsGrounded = FindGround(out _);
+                float deathFall = IsGrounded || body.position.y < -20f
+                    ? 0f
+                    : Mathf.Max(body.linearVelocity.y - fallingGravity * dt, -maximumFallSpeed);
+                body.linearVelocity = new Vector2(0f, deathFall);
+                return;
+            }
             if (body.position.y < -20f) { Respawn(); return; }
             float downwardSpeed = -body.linearVelocity.y;
             Vector2 groundPoint = body.position;
@@ -423,9 +432,22 @@ namespace AshenPaw
             visuals?.PlayWallJump(wallPoint, direction);
         }
 
-        public void Respawn()
+        internal void BeginDeath()
         {
-            GetComponent<PlayerHealth>()?.RestoreVitals();
+            IsDodging = IsWallSliding = false;
+            move = 0f;
+            duckHeld = jumpHeld = jumpReleased = dodgeQueued = false;
+            jumpQueued = float.NegativeInfinity;
+            body.linearVelocity = new Vector2(0f, Mathf.Min(0f, body.linearVelocity.y));
+        }
+
+        public void Respawn() => Respawn(finishedDeath: false);
+
+        internal void RespawnAfterDeath() => Respawn(finishedDeath: true);
+
+        private void Respawn(bool finishedDeath)
+        {
+            GetComponent<PlayerHealth>()?.RestoreVitals(finishedDeath);
             dodgeQueued = false;
             dodgeBufferUntil = float.NegativeInfinity;
             hitStunRemaining = hitLift = fallSpeed = 0f;

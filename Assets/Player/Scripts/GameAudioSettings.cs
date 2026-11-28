@@ -15,6 +15,8 @@ namespace AshenPaw
     public static class GameAudioSettings
     {
         private static AudioMixer mixer;
+        private static float gameplayGain = 1f;
+        private static float gameplayMuffle;
 
         private static AudioMixer Mixer
         {
@@ -31,7 +33,17 @@ namespace AshenPaw
         {
             if (Mixer == null) return null;
 
-            var groups = Mixer.FindMatchingGroups("Master/" + CategoryName(category));
+            string name = CategoryName(category);
+            string parent = category == AudioCategory.Bgm ? "Master/" : "Master/World/";
+            foreach (var group in Mixer.FindMatchingGroups(parent + name))
+                if (group.name == name) return group;
+            return null;
+        }
+
+        internal static AudioMixerGroup GetDeathImpactGroup()
+        {
+            if (Mixer == null) return null;
+            var groups = Mixer.FindMatchingGroups("Master/Death Impact");
             return groups.Length > 0 ? groups[0] : null;
         }
 
@@ -53,6 +65,23 @@ namespace AshenPaw
                 ApplyVolume(category, GetVolume(category));
         }
 
+        internal static void SetDeathMix(float worldGain, float muffle)
+        {
+            if (Mixer == null) return;
+            if (gameplayGain != worldGain)
+            {
+                gameplayGain = worldGain;
+                Mixer.SetFloat("WorldVolume", GainToDecibels(worldGain));
+            }
+            if (gameplayMuffle != muffle)
+            {
+                gameplayMuffle = muffle;
+                Mixer.SetFloat("WorldCutoff", 22000f * Mathf.Pow(420f / 22000f, muffle));
+                Mixer.SetFloat("BGMCutoff", 22000f * Mathf.Pow(720f / 22000f, muffle));
+                ApplyVolume(AudioCategory.Bgm, GetVolume(AudioCategory.Bgm));
+            }
+        }
+
         public static void Save()
         {
             PlayerPrefs.Save();
@@ -62,10 +91,14 @@ namespace AshenPaw
         {
             if (Mixer == null) return;
 
-            float gain = volume * 2f;
-            float decibels = gain > 0f ? Mathf.Max(-80f, 20f * Mathf.Log10(gain)) : -80f;
+            float decibels = GainToDecibels(volume * 2f);
+            if (category == AudioCategory.Bgm) decibels = Mathf.Max(-80f, decibels - 20f * gameplayMuffle);
             Mixer.SetFloat(CategoryName(category) + "Volume", decibels);
+            if (category == AudioCategory.Sfx) Mixer.SetFloat("DeathImpactVolume", decibels);
         }
+
+        private static float GainToDecibels(float gain)
+            => gain > 0f ? Mathf.Max(-80f, 20f * Mathf.Log10(gain)) : -80f;
 
         private static string VolumeKey(AudioCategory category) => "Audio." + CategoryName(category);
 
