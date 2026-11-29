@@ -92,6 +92,7 @@ namespace AshenPaw
         private int groundRunDirection;
         private float move, lastGrounded = float.NegativeInfinity, jumpQueued = float.NegativeInfinity;
         private float wallLockUntil, dodgeElapsed, dodgeReadyAt;
+        private int wallJumpDirection;
         private float dodgeSpeedMultiplier = 1f;
         private float fallSpeed;
         private int facing = 1, wallDirection, dodgeDirection;
@@ -131,6 +132,7 @@ namespace AshenPaw
             move = 0f;
             duckHeld = jumpHeld = jumpReleased = dodgeQueued = false;
             wallLockUntil = dodgeReadyAt = clock;
+            wallJumpDirection = 0;
             jumpQueued = lastGrounded = float.NegativeInfinity;
             SetHeight(false);
         }
@@ -202,6 +204,7 @@ namespace AshenPaw
             IsGrounded = downwardSpeed >= -0.1f && FindGround(out groundPoint);
             if (IsGrounded)
             {
+                wallJumpDirection = 0;
                 if (!wasGrounded) visuals?.PlayLanding(groundPoint, Mathf.Max(fallSpeed, downwardSpeed));
                 combat?.ResetAirAction();
                 lastGrounded = clock;
@@ -215,6 +218,13 @@ namespace AshenPaw
             if (dodgeQueued && combat != null && !combat.CanDodge) dodgeBufferUntil = clock + 0.16f;
 
             UpdateRunBuildUp(dt);
+            if (IsGrounded && !wasGrounded && !IsDodging && groundRunDirection != 0)
+            {
+                float landingSpeed = body.linearVelocity.x * groundRunDirection;
+                float landingProgress = Mathf.InverseLerp(Mathf.Min(walkSpeed, runSpeed), runSpeed, landingSpeed);
+                if (landingSpeed >= runSpeed) landingProgress = 1f;
+                groundRunTime = Mathf.Max(groundRunTime, landingProgress * runBuildUpTime);
+            }
 
             if (IsHitStunned)
             {
@@ -304,7 +314,28 @@ namespace AshenPaw
                 float speed = IsCrouching ? crouchSpeed : groundSpeed;
                 if (combat != null) speed *= combat.MovementMultiplier;
                 float rate = IsGrounded ? move == 0f ? braking : acceleration : airAcceleration;
-                velocity.x = Mathf.MoveTowards(velocity.x, move * speed, rate * dt);
+                if (move * wallJumpDirection < 0f) wallJumpDirection = 0;
+                float targetSpeed = move * speed;
+                if (!IsGrounded && move * velocity.x > 0f)
+                {
+                    float carriedSpeed = Mathf.Min(Mathf.Abs(velocity.x), runSpeed);
+                    targetSpeed = Mathf.Max(Mathf.Abs(targetSpeed), carriedSpeed) * Mathf.Sign(move);
+                }
+                if (wallJumpDirection != 0)
+                {
+                    float settledSpeed = move == 0f ? speed : Mathf.Abs(targetSpeed);
+                    if (velocity.x * wallJumpDirection > settledSpeed)
+                    {
+                        float timeSinceUnlock = clock - wallLockUntil;
+                        rate *= timeSinceUnlock < 0.12f ? 0.2f : timeSinceUnlock < 0.24f ? 0.45f : 0.75f;
+                        targetSpeed = settledSpeed * wallJumpDirection;
+                    }
+                    else
+                    {
+                        wallJumpDirection = 0;
+                    }
+                }
+                velocity.x = Mathf.MoveTowards(velocity.x, targetSpeed, rate * dt);
             }
             if (combat != null && combat.IsCritical)
                 velocity.x = combat.StepCriticalRecoil(dt);
@@ -426,6 +457,7 @@ namespace AshenPaw
             int direction = wallDirection;
             SetHeight(false);
             body.linearVelocity = new Vector2(-direction * wallJumpSpeed.x, wallJumpSpeed.y);
+            wallJumpDirection = -direction;
             facing = -direction;
             wallLockUntil = clock + wallJumpLock;
             ConsumeJump();
@@ -459,11 +491,13 @@ namespace AshenPaw
             groundRunDirection = 0;
             jumpQueued = lastGrounded = float.NegativeInfinity;
             wallLockUntil = 0f;
+            wallJumpDirection = 0;
             SetHeight(false);
             body.position = spawnPosition;
             body.linearVelocity = Vector2.zero;
             body.angularVelocity = 0f;
             lastAirVelocityY = 0f;
+            TestStage.MovementCourse.ResetFor(this);
         }
 
         private void OnApplicationFocus(bool focused)

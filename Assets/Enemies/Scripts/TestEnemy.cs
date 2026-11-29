@@ -13,6 +13,7 @@ namespace AshenPaw
         }
         [SerializeField, InspectorName("Hitbox anzeigen")] private bool showHitbox = true;
         [SerializeField] private bool dummyMode = true;
+        [SerializeField] private bool allowModeSwitch = true;
         [SerializeField] private float dummyScale = 1.3f;
         [SerializeField] private float skeletonScale = 1.8f;
         private float Size => dummyMode ? dummyScale : skeletonScale;
@@ -111,7 +112,7 @@ namespace AshenPaw
         private void Update()
         {
             if (PauseMenu.BlocksGameplayInput) return;
-            if (Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame)
+            if (allowModeSwitch && Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame)
                 SetDummyMode(!dummyMode);
         }
 

@@ -98,8 +98,24 @@ namespace AshenPaw
         private bool airActionUsed, airFreeDash, airSpinUsed;
         private readonly List<Collider2D> ignoredPlatforms = new List<Collider2D>();
         public void ResetAirAction() { if (!IsLunging) { airActionUsed = false; airSpinUsed = false; } }
-        public Vector2 AirLungeVelocity => IsAirDive ? Vector2.down * 34f : airFreeDash ? Vector2.right * AttackFacing * Mathf.Lerp(21f, 12f, Mathf.Clamp01(lungeTime / 0.16f)) : airTarget == null ? Vector2.zero : ((Vector2)airTarget.bounds.center - (body.position + Vector2.up * 0.75f)).normalized * 24f;
+        public Vector2 AirLungeVelocity
+        {
+            get
+            {
+                if (IsAirDive) return Vector2.down * 34f;
+                if (airFreeDash) return Vector2.right * AttackFacing * Mathf.Lerp(21f, 12f, Mathf.Clamp01(lungeTime / 0.16f));
+                if (airTarget == null) return Vector2.zero;
+                Vector2 travel = AirBiteTravelDelta;
+                return airBiteLandingPlatform != null
+                    ? Vector2.ClampMagnitude(travel / Time.fixedDeltaTime, 24f)
+                    : travel.normalized * 24f;
+            }
+        }
         private Collider2D airTarget;
+        private Collider2D airBiteLandingPlatform;
+        private Vector2 AirBiteTravelDelta => airBiteLandingPlatform != null
+            ? new Vector2(airTarget.bounds.center.x, airBiteLandingPlatform.bounds.max.y + 0.24f) - body.position
+            : (Vector2)airTarget.bounds.center - (body.position + Vector2.up * 0.75f);
         private float lungeTime;
         public bool IsSnapBite { get; private set; }
         public bool IsLightComboBite => IsSnapBite && snapBiteFromLightCombo;
@@ -422,8 +438,18 @@ namespace AshenPaw
                     CancelAttack();
                     return;
                 }
-                else if (airTarget != null && !blocked && delta.magnitude > 0.85f && lungeTime < 0.3f) return;
+                else if (airTarget != null && !blocked)
+                {
+                    if (airBiteLandingPlatform != null)
+                    {
+                        Vector2 travel = AirBiteTravelDelta;
+                        if ((travel.y > 0.1f || Mathf.Abs(travel.x) > 0.65f) && lungeTime < 0.4f
+                            && !TerrainBlocks(body.position, travel)) return;
+                    }
+                    else if (delta.magnitude > 0.85f && lungeTime < 0.3f) return;
+                }
                 IsLunging = false;
+                airBiteLandingPlatform = null;
                 elapsed = windup;
                 body.linearVelocity *= 0.2f;
             }
@@ -639,6 +665,7 @@ namespace AshenPaw
             StartSnapBite();
             IsAirLunge = true;
             airTarget = nearest;
+            airBiteLandingPlatform = FindAirBiteLandingPlatform(nearest);
             IgnorePlatforms();
             AttackFacing = nearest.bounds.center.x >= origin.x ? 1 : -1;
             windup = 0.3f;
@@ -681,6 +708,22 @@ namespace AshenPaw
         private static bool IsOneWay(Collider2D collider)
         {
             return collider != null && collider.usedByEffector && collider.GetComponent<PlatformEffector2D>() != null;
+        }
+
+        private Collider2D FindAirBiteLandingPlatform(Collider2D target)
+        {
+            Bounds bounds = target.bounds;
+            var origin = new Vector2(bounds.center.x, bounds.min.y + 0.12f);
+            var filter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = terrainLayers };
+            int count = physics.Raycast(origin, Vector2.down, 0.36f, filter, walls);
+            for (int i = 0; i < count; i++)
+            {
+                var platform = walls[i].collider;
+                if (walls[i].normal.y > 0.5f && IsOneWay(platform)
+                    && body.position.y < platform.bounds.max.y - 0.04f)
+                    return platform;
+            }
+            return null;
         }
 
         private bool TerrainBlocks(Vector2 origin, Vector2 delta)
