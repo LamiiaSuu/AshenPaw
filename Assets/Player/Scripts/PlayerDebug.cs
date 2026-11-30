@@ -80,22 +80,61 @@ namespace AshenPaw
             GUILayout.Label("State: " + State);
             GUILayout.Label($"Position: {body.position.x:F2}, {body.position.y:F2}");
             GUILayout.Label($"Velocity: {body.linearVelocity.x:F2}, {body.linearVelocity.y:F2}  |  {body.linearVelocity.magnitude:F2}");
-            if (health != null) GUILayout.Label("Player HP: " + health.Health);
+            if (health != null)
+            {
+                GUILayout.Label($"HP: {health.Health}/{health.MaxHealth} | Stamina: {health.Stamina:0}/{health.MaxStamina}");
+                DrawVitalsSettings();
+            }
             GUILayout.Label($"Grounded: {movement.IsGrounded} | i-Frames: {movement.IsInvulnerable}");
             if (combat != null)
             {
                 GUILayout.Label($"Combo: {combat.ComboStep + 1} | Heavy: {combat.ChargeAmount:P0}");
                 GUILayout.Label($"Buffered dash: {movement.HasBufferedDodge}");
             }
-            Invincible = GUILayout.Toggle(Invincible, "Invincible");
+            bool invincible = GUILayout.Toggle(Invincible, "Invincible");
+            if (invincible && !Invincible) health?.RefillHealth();
+            Invincible = invincible;
             HiddenFromEnemies = GUILayout.Toggle(HiddenFromEnemies, "Hidden from enemies");
-            UnlimitedStamina = GUILayout.Toggle(UnlimitedStamina, "Unlimited stamina");
+            bool unlimitedStamina = GUILayout.Toggle(UnlimitedStamina, "Unlimited stamina");
+            if (unlimitedStamina && !UnlimitedStamina) health?.RefillStamina();
+            UnlimitedStamina = unlimitedStamina;
             GUILayout.Space(8);
             if (GUILayout.Button("Return to spawn")) movement.Respawn();
             GUILayout.Space(8); GUILayout.Label("Enemies", titleStyle);
             foreach (var enemy in enemies) if (enemy != null) GUILayout.Label(enemy.DebugInfo);
             DrawExtra?.Invoke();
             GUILayout.EndScrollView(); GUILayout.EndArea();
+        }
+
+        private void DrawVitalsSettings()
+        {
+            int maxHealth = DrawVitalSlider("Max HP", health.MaxHealth);
+            if (maxHealth != health.MaxHealth)
+            {
+                health.SetMaxHealth(maxHealth);
+                if (Invincible) health.RefillHealth();
+            }
+
+            int maxStamina = DrawVitalSlider("Max Stamina", health.MaxStamina);
+            if (maxStamina != health.MaxStamina)
+            {
+                health.SetMaxStamina(maxStamina);
+                if (UnlimitedStamina) health.RefillStamina();
+            }
+        }
+
+        private static int DrawVitalSlider(string label, int current)
+        {
+            const int minimum = 1;
+            const int maximum = 500;
+            int sliderValue = Mathf.Clamp(current, minimum, maximum);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(label, GUILayout.Width(124f));
+            int selected = Mathf.RoundToInt(GUILayout.HorizontalSlider(sliderValue, minimum, maximum));
+            int value = selected == sliderValue ? current : selected;
+            GUILayout.Label(value.ToString(), GUILayout.Width(48f));
+            GUILayout.EndHorizontal();
+            return value;
         }
 
         private readonly List<LineRenderer> lines = new List<LineRenderer>();

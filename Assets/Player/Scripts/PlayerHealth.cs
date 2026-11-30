@@ -122,6 +122,16 @@ namespace AshenPaw
             if (deathImpactStarted && !finishedDeath) playerAudio?.StopDeathImpact();
             deathImpactStarted = false;
             ashHeat = 0f;
+            RefillStamina();
+        }
+
+        internal void RefillHealth()
+        {
+            if (!IsDead) Health = MaxHealth;
+        }
+
+        internal void RefillStamina()
+        {
             stamina = MaxStamina;
             IsExhausted = false;
             StaminaRegenDelayRemaining = 0f;
