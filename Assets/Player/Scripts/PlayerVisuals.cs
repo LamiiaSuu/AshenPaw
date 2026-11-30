@@ -205,8 +205,15 @@ namespace AshenPaw
             float spreadSpeed = Mathf.Lerp(1.45f, 3.45f, force);
             int count = force > 0.65f ? 5 : 3;
             Vector2 pawOffset = Vector2.right * 0.22f;
-            EmitContact(origin - pawOffset, new Vector2(-spreadSpeed, 0.95f), DustColor, count, 22f);
-            EmitContact(origin + pawOffset, new Vector2(spreadSpeed, 0.95f), DustColor, count, 22f);
+            EmitLandingDust(origin - pawOffset, new Vector2(-spreadSpeed, 0.95f), count);
+            EmitLandingDust(origin + pawOffset, new Vector2(spreadSpeed, 0.95f), count);
+        }
+
+        internal void EmitLandingDust(Vector2 origin, Vector2 velocity, int count, float opacity = 1f)
+        {
+            Color color = DustColor;
+            color.a *= opacity;
+            EmitContact(origin, velocity, color, count, 22f);
         }
 
         public void PlayWallJump(Vector2 point, int wallSide)

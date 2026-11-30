@@ -65,6 +65,24 @@ namespace AshenPaw
         public bool IsWallJumping => !IsGrounded && !IsHitStunned && clock < wallLockUntil;
         public int Facing => facing;
         public float DodgeStaminaCost => dodgeStaminaCost;
+        internal float MaxDodgeDistance
+        {
+            get
+            {
+                float dt = Time.fixedDeltaTime;
+                float multiplier = runSpeed > walkSpeed ? 1f + runningDashBonus : 1f;
+                float distance = DodgeSpeedAt(0f, multiplier) * dt;
+                for (float time = dt; time <= dodgeDuration + 0.0001f; time += dt)
+                    distance += DodgeSpeedAt(Mathf.Clamp01(time / dodgeDuration), multiplier) * dt;
+                return distance;
+            }
+        }
+
+        internal float LimitPounceExitSpeed(float speed, int direction)
+            => move * direction > 0f ? speed : Mathf.Min(speed, runSpeed);
+
+        private float DodgeSpeedAt(float progress, float multiplier)
+            => dodgeSpeed * multiplier * Mathf.Lerp(1.25f, 0.8f, progress);
         public bool HasBufferedDodge => dodgeQueued && CanAffordDodge;
         private bool CanAffordDodge => health == null || health.CanSpendStamina(DodgeStaminaCost);
         private float dodgeBufferUntil = float.NegativeInfinity;
@@ -245,7 +263,7 @@ namespace AshenPaw
             {
                 if (!float.IsNegativeInfinity(jumpQueued)) jumpQueued = clock;
                 dodgeElapsed += dt;
-                float speed = dodgeSpeed * dodgeSpeedMultiplier * Mathf.Lerp(1.25f, 0.8f, DodgeProgress);
+                float speed = DodgeSpeedAt(DodgeProgress, dodgeSpeedMultiplier);
                 if (combat != null) speed = combat.LimitDodgeSpeed(speed, dodgeDirection);
                 float vertical = airDodge && !IsGrounded ? 0f : Mathf.Max(body.linearVelocity.y - fallingGravity * dt, -maximumFallSpeed);
                 body.linearVelocity = new Vector2(dodgeDirection * speed, vertical);
@@ -259,6 +277,13 @@ namespace AshenPaw
                         body.linearVelocity = new Vector2(dodgeDirection * runSpeed, vertical);
                 }
                 if (combat == null || !combat.IsDashAttack) dodgeQueued = false;
+                jumpReleased = false;
+                return;
+            }
+
+            if (combat != null && combat.StepHeavyPounce(dt))
+            {
+                facing = combat.AttackFacing;
                 jumpReleased = false;
                 return;
             }
@@ -300,7 +325,7 @@ namespace AshenPaw
                 facing = dodgeDirection;
                 SetHeight(true);
                 if (!HasJump()) jumpQueued = float.NegativeInfinity;
-                body.linearVelocity = new Vector2(dodgeDirection * dodgeSpeed * dodgeSpeedMultiplier * 1.25f, 0f);
+                body.linearVelocity = new Vector2(dodgeDirection * DodgeSpeedAt(0f, dodgeSpeedMultiplier), 0f);
                 Dodged?.Invoke();
                 return;
             }

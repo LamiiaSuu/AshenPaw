@@ -20,6 +20,17 @@ namespace AshenPaw
         [SerializeField] private float fullChargeTime = 1.1f;
         [SerializeField, Min(0f), InspectorName("Pause nach Combo (Sekunden)")] private float comboCooldown = 0.12f;
         private float attackCooldownRemaining;
+        private const float PounceChargeThreshold = 0.15f;
+        private const float PounceRecovery = 0.24f;
+        private const float PounceSpeedLoss = 0.3f;
+        private bool pounceStoppedOnContact;
+        private bool groundHeavyPending;
+        private bool isHeavyPounce;
+        private float pounceElapsed;
+        private float pounceDistance;
+        private CapsuleCollider2D pounceBody;
+        private readonly RaycastHit2D[] pounceHits = new RaycastHit2D[32];
+        private bool IsPouncing { get; set; }
 
         [Header("Stamina Costs")]
         [SerializeField, Min(0f)] private float lightStaminaCost = 10f;
@@ -46,7 +57,7 @@ namespace AshenPaw
         public event System.Action ParrySucceeded;
         public event System.Action ParryMissed;
 
-        public bool DebugAttackActive => dashStrikeActive || IsLunging && IsAirDive || IsAttacking && elapsed >= windup && elapsed < windup + activeTime;
+        public bool DebugAttackActive => isHeavyPounce ? IsPouncing : dashStrikeActive || IsLunging && IsAirDive || IsAttacking && elapsed >= windup && elapsed < windup + activeTime;
         private Vector2 attackAim = Vector2.right;
         public Vector2 AttackDirection => attackAim;
         public bool DirectionalBurstActive => IsStandardAttack && !IsRecovering && (!IsHeavyAttack && ComboStep == 2 && elapsed >= windup || IsHeavySnap);
@@ -82,9 +93,9 @@ namespace AshenPaw
         public float DebugActive => activeTime;
         public float DebugRecovery => recovery;
         public float DebugRemainingAttackTime => Mathf.Max(0f, windup + activeTime + recovery - elapsed) + (!IsHeavyAttack && ComboStep == 2 ? comboCooldown : 0f);
-        public string DebugAttackName => IsCritical ? "Critical bite" : IsAirDive ? "Dive attack" : IsAirLunge ? "Air bite" : IsCrossBite ? "Cross bite" : IsDashAttack ? "Dash strike" : IsSnapBite ? "Snap bite" : IsAirSpin ? "Air spin" : IsHeavyAttack ? "Heavy bite" : "Light " + (ComboStep + 1);
+        public string DebugAttackName => IsCritical ? "Critical bite" : IsAirDive ? "Dive attack" : IsAirLunge ? "Air bite" : isHeavyPounce ? "Heavy pounce" : IsCrossBite ? "Cross bite" : IsDashAttack ? "Dash strike" : IsSnapBite ? "Snap bite" : IsAirSpin ? "Air spin" : IsHeavyAttack ? "Heavy bite" : "Light " + (ComboStep + 1);
         public string DebugTimingInfo => $"Startup {windup * 1000f:0} ms ({windup * 60f:0.#}f)\nActive {activeTime * 1000f:0} ms ({activeTime * 60f:0.#}f)\nRecovery {recovery * 1000f:0} ms ({recovery * 60f:0.#}f)\nAttack lock {attackCooldownRemaining * 1000f:0} ms\nFrames use a 60 FPS timing reference.";
-        public string DebugAttackPhase => IsCharging ? "Charging" : !IsAttacking ? (attackCooldownRemaining > 0f ? "Cooldown" : "Ready") : IsLunging ? "Approach" : elapsed < windup ? "Startup" : elapsed < windup + activeTime ? "Active" : "Recovery";
+        public string DebugAttackPhase => IsCharging ? "Charging" : !IsAttacking ? (attackCooldownRemaining > 0f ? "Cooldown" : "Ready") : IsLunging ? "Approach" : isHeavyPounce && IsRecovering ? "Recovery" : elapsed < windup ? "Startup" : elapsed < windup + activeTime ? "Active" : "Recovery";
         public bool IsAttacking { get; private set; }
         public bool IsCharging { get; private set; }
         public bool IsHeavyAttack { get; private set; }
@@ -130,12 +141,12 @@ namespace AshenPaw
         public float ChargeAmount => Mathf.Clamp01(chargeTime / fullChargeTime);
         public bool LocksFacing => IsParrying || IsAttacking && !IsRecovering || IsCharging;
         public bool CanDodge => !IsParrying && !IsCritical && (!IsAttacking || IsRecovering);
-        public bool IsRecovering => attackCooldownRemaining > 0f || IsAttacking && (!IsDashAttack || !dashStrikeActive) && elapsed >= windup + activeTime;
+        public bool IsRecovering => attackCooldownRemaining > 0f || IsAttacking && (!IsDashAttack || !dashStrikeActive) && (isHeavyPounce ? strikeStarted && !IsPouncing : elapsed >= windup + activeTime);
         public bool CanJump => !IsParrying && !IsCritical && (!IsAttacking || IsRecovering) && !IsCharging;
         public bool HasHitPause => hitPause > 0f;
         public float MovementMultiplier => IsParrying || IsCritical ? 0f : IsRecovering || IsAirSpin ? 1f : HasHitPause ? 0f : IsCharging ? 0.1f : IsAttacking ? 0.3f : 1f;
         public float AttackProgress => Mathf.Clamp01(elapsed / Mathf.Max(0.01f, windup + activeTime + recovery));
-        public bool IsHeavySnap => IsAttacking && IsHeavyAttack && !IsDashAttack && !IsCrossBite && !IsSnapBite && !IsAirLunge && releasedCharge > 0.15f && elapsed >= windup && elapsed < windup + activeTime;
+        public bool IsHeavySnap => IsAttacking && IsHeavyAttack && !isHeavyPounce && !IsDashAttack && !IsCrossBite && !IsSnapBite && !IsAirLunge && releasedCharge > 0.15f && elapsed >= windup && elapsed < windup + activeTime;
         public float HeavySnapPulse => IsHeavySnap ? Mathf.Sin(Mathf.Clamp01((elapsed - windup) / activeTime) * Mathf.PI) : 0f;
         public float HeavySnapSpeed => Mathf.Lerp(2.5f, 5f, releasedCharge) * HeavySnapPulse;
         public float HeavySnapLift => Mathf.Lerp(0.04f, 0.12f, releasedCharge) * HeavySnapPulse;
@@ -218,6 +229,7 @@ namespace AshenPaw
         private void Awake()
         {
             playerHealth = GetComponent<PlayerHealth>();
+            pounceBody = GetComponent<CapsuleCollider2D>();
             movement = GetComponent<PlayerMovement>();
             body = GetComponent<Rigidbody2D>();
             physics = gameObject.scene.GetPhysicsScene2D();
@@ -455,7 +467,7 @@ namespace AshenPaw
             }
             queuedLight = Mathf.Max(0f, queuedLight - dt);
             if (hitPause > 0f) { hitPause -= dt; return; }
-            if (!IsAttacking) return;
+            if (!IsAttacking || IsPouncing) return;
             float previous = elapsed;
             elapsed += dt;
             if (!movement.HasBufferedDodge && crossBiteQueued && elapsed >= windup + activeTime && (!heavyHeld || crossHoldTime >= crossHoldThreshold))
@@ -466,10 +478,26 @@ namespace AshenPaw
             float strikeSoundTime = windup + (IsStandardAttack && !IsHeavyAttack ? 0.035f : 0f);
             if (!strikeStarted && elapsed >= strikeSoundTime)
             {
+                if (groundHeavyPending)
+                {
+                    if (!SpendAttackStamina(heavyStaminaCost))
+                    {
+                        CancelAttack();
+                        return;
+                    }
+                    groundHeavyPending = false;
+                    PlayerDebug.ReportAttack();
+                }
                 strikeStarted = true;
                 StrikeStarted?.Invoke();
+                if (isHeavyPounce)
+                {
+                    IsPouncing = true;
+                    elapsed = windup;
+                    return;
+                }
             }
-            if (elapsed >= windup && previous < windup + activeTime) FindHits();
+            if (!isHeavyPounce && elapsed >= windup && previous < windup + activeTime) FindHits();
             if (!movement.HasBufferedDodge && !IsHeavyAttack && !IsAirSpin && queuedLight > 0f && ComboStep < 2 && elapsed >= windup + activeTime + 0.1f)
             {
                 queuedLight = 0f;
@@ -478,13 +506,18 @@ namespace AshenPaw
             if (elapsed >= windup + activeTime + recovery)
             {
                 if (crossBiteQueued && !movement.HasBufferedDodge) return;
-                if (!IsHeavyAttack && ComboStep == 2) attackCooldownRemaining = comboCooldown;
-                bool nextHeavy = !movement.HasBufferedDodge && heavyQueued && heavyHeld && !heavyNeedsRelease;
-                bool nextLight = !movement.HasBufferedDodge && queuedLight > 0f;
-                CancelAttack();
-                if (nextHeavy) heavyQueued = true;
-                else if (nextLight && attackCooldownRemaining <= 0f) StartLight(0);
+                FinishAttack();
             }
+        }
+
+        private void FinishAttack()
+        {
+            if (!IsHeavyAttack && ComboStep == 2) attackCooldownRemaining = comboCooldown;
+            bool nextHeavy = !movement.HasBufferedDodge && heavyQueued && heavyHeld && !heavyNeedsRelease;
+            bool nextLight = !movement.HasBufferedDodge && queuedLight > 0f;
+            CancelAttack();
+            if (nextHeavy) heavyQueued = true;
+            else if (nextLight && attackCooldownRemaining <= 0f) StartLight(0);
         }
 
         public bool TryStartParry()
@@ -593,7 +626,7 @@ namespace AshenPaw
 
         private void StartHeavyCharge()
         {
-            if (!SpendAttackStamina(heavyStaminaCost))
+            if (playerHealth != null && !playerHealth.CanSpendStamina(heavyStaminaCost))
             {
                 heavyNeedsRelease = true;
                 return;
@@ -607,7 +640,7 @@ namespace AshenPaw
 
         private void StartHeavy()
         {
-            lastAttackStaminaAt = Time.time;
+            heavyNeedsRelease = heavyHeld;
             IsDashAttack = false;
             float amount = ChargeAmount;
             releasedCharge = amount;
@@ -615,12 +648,91 @@ namespace AshenPaw
             IsHeavyAttack = true;
             ComboStep = 0;
             damage = Mathf.RoundToInt(Mathf.Lerp(heavyDamage, fullyChargedDamage, amount));
-            windup = 0.13f;
-            activeTime = 0.14f;
-            recovery = 0.18f;
-            BeginAttack();
+            bool pounce = amount >= PounceChargeThreshold;
+            windup = pounce ? 0.07f : 0.13f;
+            activeTime = pounce ? Mathf.Lerp(0.16f, 0.31f, amount) : 0.14f;
+            recovery = pounce ? PounceRecovery : 0.18f;
+            BeginAttack(report: false);
+            groundHeavyPending = true;
+            isHeavyPounce = pounce;
+            pounceElapsed = 0f;
+            pounceStoppedOnContact = false;
+            pounceDistance = Mathf.Lerp(0.9f, movement.MaxDodgeDistance, amount);
             HeavyReleased?.Invoke();
         }
+
+        internal bool StepHeavyPounce(float dt)
+        {
+            if (!IsPouncing) return false;
+            if (pounceElapsed >= activeTime)
+            {
+                IsPouncing = false;
+                elapsed = windup + activeTime;
+                float exitSpeed = pounceStoppedOnContact ? 0f
+                    : movement.LimitPounceExitSpeed(pounceDistance / activeTime * (1f - PounceSpeedLoss), AttackFacing);
+                body.linearVelocity = new Vector2(AttackFacing * exitSpeed, Mathf.Min(0f, body.linearVelocity.y));
+                if (!pounceStoppedOnContact)
+                {
+                    recovery = 0f;
+                    FinishAttack();
+                }
+                return false;
+            }
+
+            float from = pounceElapsed / activeTime;
+            pounceElapsed = Mathf.Min(activeTime, pounceElapsed + dt);
+            float to = pounceElapsed / activeTime;
+            float height = Mathf.Lerp(0.23f, 0.52f, releasedCharge);
+            float travel = pounceDistance * (to - from) * (1f + PounceSpeedLoss * (1f - to - from));
+            float lift = 4f * height * (to * (1f - to) - from * (1f - from));
+            Vector2 delta = new Vector2(AttackFacing * travel, lift);
+            Vector2 direction = delta.normalized;
+            float distance = delta.magnitude;
+
+            var terrainFilter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = terrainLayers };
+            int terrainCount = pounceBody.Cast(direction, terrainFilter, walls, distance);
+            for (int i = 0; i < terrainCount; i++)
+            {
+                var wall = walls[i];
+                if (IsOneWay(wall.collider) || wall.normal.y > 0.6f ||
+                    wall.collider.bounds.max.y <= pounceBody.bounds.min.y + 0.03f ||
+                    Vector2.Dot(wall.normal, direction) >= -0.01f) continue;
+                distance = Mathf.Min(distance, Mathf.Max(0f, wall.distance - 0.02f));
+                pounceStoppedOnContact = true;
+                pounceElapsed = activeTime;
+            }
+
+            Bounds box = PounceHitbox(body.position);
+            var enemyFilter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = enemyLayers };
+            int count = physics.BoxCast(box.center, box.size, 0f, direction, distance, enemyFilter, pounceHits);
+            TestEnemy firstEnemy = null;
+            float firstDistance = distance;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = pounceHits[i];
+                var enemy = hit.collider.GetComponentInParent<TestEnemy>();
+                if (enemy == null || enemy.IsDead || enemy.Health <= 0 || hit.distance > firstDistance ||
+                    (hit.collider.bounds.center.x - body.position.x) * AttackFacing < 0f) continue;
+                Vector2 origin = body.position + Vector2.up * 0.78f;
+                if (TerrainBlocks(origin, (Vector2)hit.collider.ClosestPoint(origin) - origin)) continue;
+                firstEnemy = enemy;
+                firstDistance = hit.distance;
+            }
+
+            if (firstEnemy != null && firstEnemy.TakeDamage(damage, Vector2.right * AttackFacing, CanInterruptEnemy, true))
+            {
+                distance = firstDistance;
+                pounceStoppedOnContact = true;
+                pounceElapsed = activeTime;
+                CameraFeel.Hit(false, true);
+            }
+
+            body.linearVelocity = direction * (distance / dt);
+            return true;
+        }
+
+        private Bounds PounceHitbox(Vector2 feet)
+            => new Bounds(feet + new Vector2(AttackFacing * 0.81f, 0.78f), new Vector3(0.74f, 0.68f, 0f));
 
         private void StartDashAttack()
         {
@@ -887,7 +999,7 @@ namespace AshenPaw
             return Mathf.Min(speed, Mathf.Sqrt(2f * 90f * remaining), remaining / Time.fixedDeltaTime);
         }
 
-        private void BeginAttack()
+        private void BeginAttack(bool report = true)
         {
             IsAirSpin = IsAirLunge = IsLunging = IsAirDive = airFreeDash = false;
             airTarget = null;
@@ -899,7 +1011,7 @@ namespace AshenPaw
             AttackFacing = movement.InputFacing();
             attackAim = Vector2.right * AttackFacing;
             hitTargets.Clear();
-            PlayerDebug.ReportAttack();
+            if (report) PlayerDebug.ReportAttack();
         }
 
         private void FindHits()
@@ -964,6 +1076,7 @@ namespace AshenPaw
             IsAirSpin = IsAirLunge = IsLunging = IsAirDive = airFreeDash = false;
             airTarget = null;
             IsAttacking = IsCharging = IsDashAttack = IsCrossBite = IsSnapBite = false;
+            groundHeavyPending = isHeavyPounce = IsPouncing = false;
             crossBiteQueued = false;
             dashStrikeActive = false;
             heavyQueued = false;
@@ -985,6 +1098,7 @@ namespace AshenPaw
                 float reach = heavy ? heavyReach : lightReach;
                 int direction = IsAttacking ? AttackFacing : GetComponent<PlayerMovement>().Facing;
                 Vector2 feet = Application.isPlaying ? GetComponent<Rigidbody2D>().position : (Vector2)transform.position;
+                if (isHeavyPounce) return PounceHitbox(feet);
                 if (IsDashAttack) return DashHitbox(feet);
                 if (IsAirDive) return new Bounds(feet + Vector2.up * 0.35f, new Vector3(2.4f, 1.6f, 0f));
                 if (IsAirSpin) return new Bounds(feet + Vector2.up * 0.75f, new Vector3(3.2f, 3.2f, 0f));
@@ -999,7 +1113,7 @@ namespace AshenPaw
         {
             if (!showHitbox) return;
             Bounds box = AttackHitbox;
-            bool active = IsLunging && IsAirDive || dashStrikeActive || !IsDashAttack && IsAttacking && elapsed >= windup && elapsed < windup + activeTime;
+            bool active = DebugAttackActive;
             Gizmos.color = active ? Color.red : IsCharging || IsHeavyAttack && IsAttacking ? new Color(1f, 0.55f, 0.15f) : Color.cyan;
             if (IsAirSpin) Gizmos.DrawWireSphere(box.center, 1.6f);
             else

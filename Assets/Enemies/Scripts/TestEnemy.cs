@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -8,7 +9,7 @@ namespace AshenPaw
     {
         private enum State
         {
-            Idle, Chase, Windup, Attack, SecondWindup, SecondAttack,
+            Idle, Chase, Windup, Attack, SecondWindup, SecondAttack, ThirdWindup, ThirdAttack,
             LungeWindup, LungeStep, LungeAttack, Recover, Hurt, Dead, Breaking, Reviving, Parried
         }
         [SerializeField, InspectorName("Hitbox anzeigen")] private bool showHitbox = true;
@@ -57,7 +58,29 @@ namespace AshenPaw
         internal bool LevelsUp => trainingGround != null && !dummyMode;
         internal int TrainingLevel { get; private set; } = 1;
         private int Defeats => TrainingLevel - 1;
-        private bool levelUpOnRevive;
+        private const float RespawnDelay = 3f;
+        private const int LevelsBetweenSkeletons = 2;
+        private const float CourtyardMoveMultiplier = 1.2f;
+        private const float CourtyardLungeReach = 0.65f;
+        private const float CourtyardLungeStartBonus = 0.90f;
+        private const float CourtyardLungeSpeedMultiplier = 1.55f;
+        private const float CourtyardLungeStepDuration = 0.36f;
+        private const float CourtyardLungeMinimumTravel = 1f;
+        private const float WhirlwindChargeTime = 1.15f;
+        private const float WhirlwindTurn = 0.24f;
+        private const float WhirlwindFinisherTurn = 0.29f;
+        private const float WhirlwindEntrySpeed = 7.2f;
+        private const float WhirlwindReverseSpeed = 7.9f;
+        private const float WhirlwindFinisherSpeed = 8.7f;
+        private const float WhirlwindTravelFraction = 0.38f;
+        private const float WhirlwindReach = 0.47f;
+        private const float WhirlwindFinisherDuration = 0.22f;
+        private const float WhirlwindRecoveryDuration = 2f;
+        private const float CourtyardLungeRecoveryExtra = 0.20f;
+        private bool defeated;
+        private TestEnemy waveLeader;
+        private int waveSlot;
+        private List<TestEnemy> waveMembers;
         public bool IsDead => state == State.Dead || state == State.Reviving;
 
         public event System.Action<bool> DamageTaken;
@@ -66,6 +89,8 @@ namespace AshenPaw
         private CapsuleCollider2D capsule;
         private PhysicsScene2D physics;
         private PlayerHealth target;
+        private PlayerVisuals targetVisuals;
+        private float dustBudget;
         private Collider2D targetCollider;
         private Rigidbody2D targetBody;
         private readonly RaycastHit2D[] rays = new RaycastHit2D[8];
@@ -77,6 +102,7 @@ namespace AshenPaw
         private bool hitAttempted;
         private bool attackLanded;
         private bool lungeSelected;
+        private float lungeEndX;
         private float? plannedAttackDistance;
         private bool followUpSelected;
         private float hurtDuration;
@@ -107,6 +133,7 @@ namespace AshenPaw
             {
                 if (candidate.gameObject.scene != gameObject.scene) continue;
                 target = candidate;
+                targetVisuals = target.GetComponent<PlayerVisuals>();
                 targetCollider = target.GetComponent<Collider2D>();
                 targetBody = target.GetComponent<Rigidbody2D>();
                 if (targetCollider != null) Physics2D.IgnoreCollision(capsule, targetCollider);
@@ -117,7 +144,7 @@ namespace AshenPaw
         private void Update()
         {
             if (PauseMenu.BlocksGameplayInput) return;
-            if (LevelsUp && Keyboard.current?.rKey.wasPressedThisFrame == true
+            if (LevelsUp && waveLeader == null && Keyboard.current?.rKey.wasPressedThisFrame == true
                 && target != null && !target.BlocksActions && targetBody != null)
             {
                 var bounds = trainingGround.bounds;
@@ -135,6 +162,7 @@ namespace AshenPaw
             dummyMode = enabled;
             plannedAttackDistance = null;
             lungeSelected = followUpSelected = attackLanded = false;
+            dustBudget = 0f;
             stateTime = parryStunRemaining = hurtDuration = 0f;
             Health = MaxHealth;
             capsule.enabled = true;
@@ -155,16 +183,41 @@ namespace AshenPaw
 
         internal void ResetAfterPlayerDeath()
         {
+            if (waveLeader != null) return;
+            if (waveMembers != null)
+            {
+                foreach (var member in waveMembers)
+                {
+                    if (member == null) continue;
+                    member.gameObject.SetActive(false);
+                    Destroy(member.gameObject);
+                }
+                waveMembers.Clear();
+            }
+
             TrainingLevel = 1;
-            levelUpOnRevive = false;
+            defeated = false;
             if (body != null) SetDummyMode(dummyMode);
         }
 
-        private void FixedUpdate() => Tick(Time.fixedDeltaTime);
+        private void FixedUpdate()
+        {
+            float dt = Time.fixedDeltaTime;
+            Tick(dt);
+            ApplyWaveSpacing();
+            UpdateAttackDust(dt);
+        }
 
-        private bool IsWindingUp => state is State.Windup or State.SecondWindup or State.LungeWindup or State.LungeStep;
-        private bool IsSwinging => state is State.Attack or State.SecondAttack or State.LungeAttack;
-        private float AttackRecoveryDuration => lungeSelected ? lungeRecoveryDuration : recoveryDuration;
+        private bool IsWindingUp => state is State.Windup or State.SecondWindup or State.ThirdWindup or State.LungeWindup or State.LungeStep;
+        private bool IsSwinging => state is State.Attack or State.SecondAttack or State.ThirdAttack or State.LungeAttack;
+        private float MovementMultiplier => LevelsUp ? CourtyardMoveMultiplier : 1f;
+        private bool IsWhirlwind => LevelsUp && followUpSelected;
+        private float FirstSwingWindup => IsWhirlwind ? WhirlwindChargeTime : windupDuration;
+        private float SecondSwingWindup => IsWhirlwind ? WhirlwindTurn : secondWindupDuration;
+        private float LungeStepDuration => LevelsUp ? CourtyardLungeStepDuration : lungeStepDuration;
+        private float AttackRecoveryDuration => lungeSelected
+            ? lungeRecoveryDuration + (LevelsUp ? CourtyardLungeRecoveryExtra : 0f)
+            : IsWhirlwind ? WhirlwindRecoveryDuration : recoveryDuration;
 
         public float DebugHitStunRemaining => state == State.Hurt ? Mathf.Max(0f, hurtDuration - stateTime) : 0f;
         public bool DebugIsAttacking => IsWindingUp || IsSwinging;
@@ -189,7 +242,12 @@ namespace AshenPaw
             }
             if (state == State.Dead)
             {
-                if (stateTime >= 3f)
+                if (stateTime < RespawnDelay) return;
+                if (LevelsUp && defeated)
+                {
+                    if (waveLeader == null && WaveCleared()) StartNextWave();
+                }
+                else
                 {
                     if (LevelsUp || body.position.y < -10f) body.position = spawnPosition;
                     ChangeState(State.Reviving);
@@ -200,10 +258,14 @@ namespace AshenPaw
             {
                 if (stateTime >= 1.3f)
                 {
-                    if (levelUpOnRevive) TrainingLevel++;
-                    levelUpOnRevive = false;
+                    defeated = false;
                     Health = MaxHealth;
                     capsule.enabled = true;
+                    if (LevelsUp)
+                    {
+                        if (targetCollider != null) Physics2D.IgnoreCollision(capsule, targetCollider);
+                        IgnoreWaveCollisions();
+                    }
                     body.bodyType = RigidbodyType2D.Dynamic;
                     body.gravityScale = 4f;
                     ChangeState(State.Idle);
@@ -234,28 +296,41 @@ namespace AshenPaw
             }
             if (state == State.Windup)
             {
-                Stop();
-                if (stateTime >= windupDuration) ChangeState(State.Attack);
+                if (IsWhirlwind)
+                    MoveForSwing(WhirlwindEntrySpeed * WhirlwindTravelFraction
+                        * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(FirstSwingWindup * 0.80f, FirstSwingWindup, stateTime)));
+                else Stop();
+                if (stateTime >= FirstSwingWindup) ChangeState(State.Attack);
                 return;
             }
             if (state == State.Attack)
             {
-                Stop();
-                TryHitPlayer();
-                if (state == State.Attack && stateTime >= attackDuration) ChangeState(followUpSelected ? State.SecondWindup : State.Recover);
+                Swing(IsWhirlwind ? WhirlwindEntrySpeed : 3.5f, attackDuration,
+                    followUpSelected ? State.SecondWindup : State.Recover);
                 return;
             }
             if (state == State.SecondWindup)
             {
-                Stop();
-                if (stateTime >= secondWindupDuration) ChangeState(State.SecondAttack);
+                if (IsWhirlwind) TurnForWhirlwind(WhirlwindEntrySpeed, WhirlwindReverseSpeed, SecondSwingWindup);
+                else Stop();
+                if (stateTime >= SecondSwingWindup) ChangeState(State.SecondAttack);
                 return;
             }
             if (state == State.SecondAttack)
             {
-                Stop();
-                TryHitPlayer();
-                if (state == State.SecondAttack && stateTime >= secondAttackDuration) ChangeState(State.Recover);
+                Swing(IsWhirlwind ? WhirlwindReverseSpeed : 4.4f, secondAttackDuration,
+                    IsWhirlwind ? State.ThirdWindup : State.Recover);
+                return;
+            }
+            if (state == State.ThirdWindup)
+            {
+                TurnForWhirlwind(WhirlwindReverseSpeed, WhirlwindFinisherSpeed, WhirlwindFinisherTurn);
+                if (stateTime >= WhirlwindFinisherTurn) ChangeState(State.ThirdAttack);
+                return;
+            }
+            if (state == State.ThirdAttack)
+            {
+                Swing(WhirlwindFinisherSpeed, WhirlwindFinisherDuration, State.Recover);
                 return;
             }
             if (state == State.LungeWindup)
@@ -266,11 +341,20 @@ namespace AshenPaw
             }
             if (state == State.LungeStep)
             {
-                if (SafeStep(facing))
-                    body.linearVelocity = new Vector2(facing * lungeSpeed, body.linearVelocity.y);
+                float stepSpeed = lungeSpeed;
+                bool reachedEnd = false;
+                if (LevelsUp)
+                {
+                    float remaining = (lungeEndX - body.position.x) * facing;
+                    reachedEnd = remaining <= 0.03f;
+                    stepSpeed = Mathf.Min(lungeSpeed * CourtyardLungeSpeedMultiplier, Mathf.Max(0f, remaining) / dt);
+                }
+
+                if (!reachedEnd && SafeStep(facing))
+                    body.linearVelocity = new Vector2(facing * stepSpeed, body.linearVelocity.y);
                 else Stop();
 
-                if (stateTime >= lungeStepDuration) ChangeState(State.LungeAttack);
+                if (reachedEnd || stateTime >= LungeStepDuration) ChangeState(State.LungeAttack);
                 return;
             }
             if (state == State.LungeAttack)
@@ -282,7 +366,10 @@ namespace AshenPaw
             }
             if (state == State.Recover)
             {
-                Stop();
+                if (IsWhirlwind)
+                    MoveForSwing(WhirlwindFinisherSpeed * WhirlwindTravelFraction
+                        * Mathf.SmoothStep(1f, 0f, Mathf.Clamp01(stateTime / 0.10f)));
+                else Stop();
                 float duration = AttackRecoveryDuration + (attackLanded ? 0f : missRecoveryExtra);
                 if (stateTime >= duration) ChangeState(State.Idle);
                 return;
@@ -290,7 +377,9 @@ namespace AshenPaw
 
             Vector2 targetPosition = targetBody != null ? targetBody.position : (Vector2)target.transform.position;
             Vector2 difference = targetPosition - body.position;
-            if (difference.sqrMagnitude > followRange * followRange)
+            bool outOfRange = LevelsUp ? !InsideCourtyard(targetPosition.x)
+                : difference.sqrMagnitude > followRange * followRange;
+            if (outOfRange)
             {
                 plannedAttackDistance = null;
                 Stop();
@@ -299,14 +388,15 @@ namespace AshenPaw
             }
             float horizontalDistance = Mathf.Abs(difference.x);
             if (horizontalDistance > 0.05f) facing = difference.x > 0f ? 1 : -1;
-            if (horizontalDistance <= Mathf.Max(attackRange, lungeRange) * Size &&
+            float longRange = lungeRange + (LevelsUp ? CourtyardLungeReach + CourtyardLungeStartBonus : 0f);
+            if (horizontalDistance <= Mathf.Max(attackRange, longRange) * Size &&
                 Mathf.Abs(difference.y) < 1.3f * Size && ClearSight())
             {
                 if (!plannedAttackDistance.HasValue)
                 {
                     lungeSelected = horizontalDistance >= 1.2f * Size && Random.value < 0.45f;
-                    float startRange = lungeSelected && Random.value < 0.5f ? lungeRange : attackRange;
-                    if (lungeSelected) startRange = Mathf.Min(startRange, lungeRange);
+                    float startRange = lungeSelected && (LevelsUp || Random.value < 0.5f) ? longRange : attackRange;
+                    if (lungeSelected) startRange = Mathf.Min(startRange, longRange);
                     plannedAttackDistance = startRange * Size;
                 }
                 if (horizontalDistance <= plannedAttackDistance.Value)
@@ -316,6 +406,8 @@ namespace AshenPaw
                     plannedAttackDistance = null;
                     lungeSelected &= horizontalDistance >= 1.2f * Size;
                     followUpSelected = !lungeSelected && Random.value < 0.7f;
+                    if (LevelsUp && lungeSelected)
+                        lungeEndX = body.position.x + facing * Mathf.Max(CourtyardLungeMinimumTravel, horizontalDistance - Size);
                     ChangeState(lungeSelected ? State.LungeWindup : State.Windup);
                     return;
                 }
@@ -327,13 +419,93 @@ namespace AshenPaw
                 return;
             }
             ChangeState(State.Chase);
-            body.linearVelocity = new Vector2(facing * moveSpeed, body.linearVelocity.y);
+            body.linearVelocity = new Vector2(facing * moveSpeed * MovementMultiplier, body.linearVelocity.y);
         }
 
         private void Stop() => body.linearVelocity = new Vector2(0f, body.linearVelocity.y);
 
+        private void Swing(float stepSpeed, float duration, State next)
+        {
+            State attack = state;
+            if (LevelsUp)
+            {
+                float progress = Mathf.Clamp01(stateTime / duration);
+                float pace = IsWhirlwind
+                    ? Mathf.Lerp(WhirlwindTravelFraction, 1f, Mathf.Sin(Mathf.PI * progress))
+                    : Mathf.Lerp(1f, 0.55f, progress);
+                MoveForSwing(stepSpeed * pace);
+            }
+            else Stop();
+
+            TryHitPlayer();
+            if (state == attack && stateTime >= duration) ChangeState(next);
+        }
+
+        private void UpdateAttackDust(float dt)
+        {
+            bool lungeTrail = LevelsUp && state == State.LungeStep && body.linearVelocity.x * facing > 0.3f;
+            if ((!IsWhirlwind && !lungeTrail) || targetVisuals == null || target == null || target.BlocksActions)
+            {
+                dustBudget = 0f;
+                return;
+            }
+
+            float intensity = lungeTrail ? 0.8f : state switch
+            {
+                State.Windup => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(stateTime / FirstSwingWindup)),
+                State.SecondWindup => Mathf.SmoothStep(0.45f, 1f, Mathf.Clamp01(stateTime / SecondSwingWindup)),
+                State.ThirdWindup => Mathf.SmoothStep(0.45f, 1f, Mathf.Clamp01(stateTime / WhirlwindFinisherTurn)),
+                State.Attack or State.SecondAttack or State.ThirdAttack => 1f,
+                _ => 0f
+            };
+            if (intensity <= 0f)
+            {
+                dustBudget = 0f;
+                return;
+            }
+            dustBudget += (lungeTrail ? 34f : Mathf.Lerp(5f, 54f, intensity * intensity)) * dt;
+            int count = Mathf.FloorToInt(dustBudget);
+            if (count == 0) return;
+            dustBudget -= count;
+
+            var filter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = terrainLayers };
+            if (physics.Raycast(body.position + Vector2.up * 0.14f, Vector2.down, 0.30f, filter, rays) == 0 || rays[0].normal.y < 0.5f)
+                return;
+
+            Vector2 point = rays[0].point + Vector2.up * 0.07f;
+            float side = lungeTrail || IsSwinging ? -facing : Random.value < 0.5f ? -1f : 1f;
+            float lift = lungeTrail ? Mathf.Lerp(0.48f, 0.95f, intensity) : Mathf.Lerp(0.65f, 3.5f, intensity);
+            var velocity = new Vector2(side * Mathf.Lerp(0.65f, 2.6f, intensity), lift);
+            targetVisuals.EmitLandingDust(point + Vector2.right * side * (lungeTrail ? 0.48f : 0.17f), velocity, count,
+                lungeTrail ? Mathf.Lerp(0.12f, 0.95f, intensity) : Mathf.Lerp(0.22f, 1.1f, intensity));
+        }
+
+        private void TurnForWhirlwind(float previousSpeed, float nextSpeed, float duration)
+        {
+            float speed = Mathf.SmoothStep(-previousSpeed, nextSpeed, Mathf.Clamp01(stateTime / duration));
+            MoveForSwing(speed * WhirlwindTravelFraction);
+        }
+
+        private void MoveForSwing(float speed)
+        {
+            float velocity = facing * speed;
+            if (Mathf.Abs(velocity) < 0.01f || !SafeStep(velocity > 0f ? 1 : -1))
+            {
+                Stop();
+                return;
+            }
+            body.linearVelocity = new Vector2(velocity, body.linearVelocity.y);
+        }
+
+        private bool InsideCourtyard(float x)
+        {
+            var bounds = trainingGround.bounds;
+            return x >= bounds.min.x && x <= bounds.max.x;
+        }
+
         private bool SafeStep(int direction)
         {
+            if (LevelsUp && !InsideCourtyard(body.position.x + direction * 0.6f * Size)) return false;
             var filter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = terrainLayers };
             Vector2 ahead = body.position + new Vector2(direction * 0.6f, 0.4f) * Size;
             if (physics.Raycast(ahead, Vector2.down, 0.85f * Size, filter, rays) == 0) return false;
@@ -435,7 +607,7 @@ namespace AshenPaw
 
         private void Die()
         {
-            levelUpOnRevive = LevelsUp && Health == 0;
+            defeated = LevelsUp && Health == 0;
             Health = 0;
             criticalOwner = null;
             criticalRecoilTime = 0f;
@@ -445,6 +617,105 @@ namespace AshenPaw
             ChangeState(State.Dead);
         }
 
+        private bool WaveCleared()
+        {
+            if (waveMembers == null) return true;
+            foreach (var member in waveMembers)
+            {
+                if (member != null && (member.state != State.Dead || !member.defeated || member.stateTime < RespawnDelay))
+                    return false;
+            }
+            return true;
+        }
+
+        private void StartNextWave()
+        {
+            TrainingLevel++;
+            if ((TrainingLevel - 1) % LevelsBetweenSkeletons == 0)
+            {
+                waveMembers ??= new List<TestEnemy>();
+                var member = Instantiate(this, WaveSpawn(waveMembers.Count), transform.rotation, transform.parent);
+                member.name = $"Training Skeleton {waveMembers.Count + 2}";
+                member.waveLeader = this;
+                member.waveSlot = waveMembers.Count + 1;
+                waveMembers.Add(member);
+            }
+
+            if (waveMembers != null)
+            {
+                for (int i = 0; i < waveMembers.Count; i++)
+                {
+                    var member = waveMembers[i];
+                    if (member == null) continue;
+                    member.TrainingLevel = TrainingLevel - LevelsBetweenSkeletons * (i + 1);
+                    member.BeginWaveRevive();
+                }
+            }
+            BeginWaveRevive();
+        }
+
+        private Vector2 WaveSpawn(int slot)
+        {
+            Bounds arena = trainingGround.bounds;
+            float fraction = Mathf.Repeat(0.25f + slot * 0.618034f, 1f);
+            float x = Mathf.Lerp(arena.min.x + 2f, arena.max.x - 2f, fraction);
+            return new Vector2(x, arena.max.y + 0.05f);
+        }
+
+        private void IgnoreWaveCollisions()
+        {
+            TestEnemy leader = waveLeader != null ? waveLeader : this;
+            IgnoreWaveCollision(leader);
+            if (leader.waveMembers == null) return;
+            foreach (var member in leader.waveMembers) IgnoreWaveCollision(member);
+        }
+
+        private void IgnoreWaveCollision(TestEnemy other)
+        {
+            if (other != null && other != this && other.capsule.enabled && other.gameObject.activeInHierarchy)
+                Physics2D.IgnoreCollision(capsule, other.capsule);
+        }
+
+        private void ApplyWaveSpacing()
+        {
+            if (!LevelsUp || IsDead || state is State.Parried or State.Hurt || target != null && target.BlocksActions)
+                return;
+
+            TestEnemy leader = waveLeader != null ? waveLeader : this;
+            if (leader.waveMembers == null || leader.waveMembers.Count == 0) return;
+            float push = PushFrom(leader);
+            foreach (var member in leader.waveMembers) push += PushFrom(member);
+
+            int direction = push > 0f ? 1 : -1;
+            if (Mathf.Abs(push) < 0.01f || !SafeStep(direction)) return;
+            float limit = IsSwinging || state == State.LungeStep ? 0.75f : 2.1f;
+            body.linearVelocity += Vector2.right * Mathf.Clamp(push, -limit, limit);
+        }
+
+        private float PushFrom(TestEnemy other)
+        {
+            if (other == null || other == this || other.IsDead) return 0f;
+            Vector2 offset = body.position - other.body.position;
+            if (Mathf.Abs(offset.y) > 0.85f * Size) return 0f;
+
+            float distance = Mathf.Abs(offset.x);
+            float spacing = 0.82f * Size;
+            if (distance >= spacing) return 0f;
+            float direction = distance > 0.01f ? Mathf.Sign(offset.x) : waveSlot < other.waveSlot ? -1f : 1f;
+            return direction * (spacing - distance) * 4.5f;
+        }
+
+        private void BeginWaveRevive()
+        {
+            defeated = false;
+            Health = 0;
+            capsule.enabled = false;
+            body.bodyType = RigidbodyType2D.Kinematic;
+            body.linearVelocity = Vector2.zero;
+            body.position = spawnPosition;
+            ChangeState(State.Reviving);
+        }
+
         private void ChangeState(State next)
         {
             if (state == next && stateTime > 0f && (next == State.Idle || next == State.Chase)) return;
@@ -452,7 +723,9 @@ namespace AshenPaw
             state = next;
             stateTime = 0f;
             hitAttempted = false;
-            if (next == State.SecondWindup && targetBody != null && Mathf.Abs(targetBody.position.x - body.position.x) > 0.05f)
+            if (LevelsUp && (next is State.SecondWindup or State.ThirdWindup))
+                facing = -facing;
+            else if (next == State.SecondWindup && targetBody != null && Mathf.Abs(targetBody.position.x - body.position.x) > 0.05f)
                 facing = targetBody.position.x > body.position.x ? 1 : -1;
         }
 
@@ -461,7 +734,10 @@ namespace AshenPaw
             get
             {
                 Vector2 feet = body != null ? body.position : (Vector2)transform.position;
-                return new Bounds(feet + new Vector2(facing * 0.74f, 0.8f) * Size, new Vector3(1.18f, 1.1f, 0f) * Size);
+                float extra = LevelsUp && (state is State.LungeWindup or State.LungeStep or State.LungeAttack)
+                    ? CourtyardLungeReach : IsWhirlwind && (IsWindingUp || IsSwinging) ? WhirlwindReach : 0f;
+                return new Bounds(feet + new Vector2(facing * (0.74f + extra * 0.5f), 0.8f) * Size,
+                    new Vector3(1.18f + extra, 1.1f, 0f) * Size);
             }
         }
 
@@ -493,13 +769,15 @@ namespace AshenPaw
                 {
                     switch (state)
                     {
-                        case State.Chase: frames = skeletonWalk; duration = 1.2f; loop = true; break;
-                        case State.Windup: frames = skeletonWindup; duration = windupDuration; break;
+                        case State.Chase: frames = skeletonWalk; duration = 1.2f / MovementMultiplier; loop = true; break;
+                        case State.Windup: frames = skeletonWindup; duration = FirstSwingWindup; break;
                         case State.Attack: frames = skeletonAttack; duration = attackDuration; frameCount = 2; break;
-                        case State.SecondWindup: frames = skeletonAttack; duration = secondWindupDuration; frameStart = 2; frameCount = 2; break;
+                        case State.SecondWindup: frames = skeletonAttack; duration = SecondSwingWindup; frameStart = 2; frameCount = 2; break;
                         case State.SecondAttack: frames = skeletonAttack; duration = secondAttackDuration; frameStart = 4; frameCount = 1; break;
+                        case State.ThirdWindup: frames = skeletonWindup; duration = WhirlwindFinisherTurn; break;
+                        case State.ThirdAttack: frames = skeletonAttack; duration = WhirlwindFinisherDuration; frameCount = 2; break;
                         case State.LungeWindup: frames = skeletonLungeWindup; duration = lungeWindupDuration; break;
-                        case State.LungeStep: frames = skeletonLungeWindup; duration = lungeStepDuration; frameStart = Mathf.Max(0, (frames?.Length ?? 0) - 1); frameCount = 1; break;
+                        case State.LungeStep: frames = skeletonLungeWindup; duration = LungeStepDuration; frameStart = Mathf.Max(0, (frames?.Length ?? 0) - 1); frameCount = 1; break;
                         case State.LungeAttack: frames = skeletonAttack; duration = lungeAttackDuration; frameStart = 4; frameCount = 1; break;
                         case State.Recover: frames = skeletonRecover; duration = AttackRecoveryDuration; break;
                         case State.Parried: frames = skeletonHit; duration = 0.28f; break;
