@@ -14,6 +14,7 @@ namespace AshenPaw
         [SerializeField, InspectorName("Hitbox anzeigen")] private bool showHitbox = true;
         [SerializeField] private bool dummyMode = true;
         [SerializeField] private bool allowModeSwitch = true;
+        [SerializeField] private BoxCollider2D trainingGround;
         [SerializeField] private float dummyScale = 1.3f;
         [SerializeField] private float skeletonScale = 1.8f;
         private float Size => dummyMode ? dummyScale : skeletonScale;
@@ -52,7 +53,11 @@ namespace AshenPaw
 
         public bool DummyMode => dummyMode;
         public int Health { get; private set; }
-        public int MaxHealth => dummyMode ? 500 : 100;
+        public int MaxHealth => dummyMode ? 500 : 100 + Defeats * (25 + 5 * (Defeats - 1));
+        internal bool LevelsUp => trainingGround != null && !dummyMode;
+        internal int TrainingLevel { get; private set; } = 1;
+        private int Defeats => TrainingLevel - 1;
+        private bool levelUpOnRevive;
         public bool IsDead => state == State.Dead || state == State.Reviving;
 
         public event System.Action<bool> DamageTaken;
@@ -112,6 +117,13 @@ namespace AshenPaw
         private void Update()
         {
             if (PauseMenu.BlocksGameplayInput) return;
+            if (LevelsUp && Keyboard.current?.rKey.wasPressedThisFrame == true
+                && target != null && !target.BlocksActions && targetBody != null)
+            {
+                var bounds = trainingGround.bounds;
+                if (targetBody.position.x >= bounds.min.x && targetBody.position.x <= bounds.max.x)
+                    targetBody.GetComponent<PlayerMovement>()?.Respawn();
+            }
             if (allowModeSwitch && Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame)
                 SetDummyMode(!dummyMode);
         }
@@ -143,6 +155,8 @@ namespace AshenPaw
 
         internal void ResetAfterPlayerDeath()
         {
+            TrainingLevel = 1;
+            levelUpOnRevive = false;
             if (body != null) SetDummyMode(dummyMode);
         }
 
@@ -177,7 +191,7 @@ namespace AshenPaw
             {
                 if (stateTime >= 3f)
                 {
-                    if (body.position.y < -10f) body.position = spawnPosition;
+                    if (LevelsUp || body.position.y < -10f) body.position = spawnPosition;
                     ChangeState(State.Reviving);
                 }
                 return;
@@ -186,6 +200,8 @@ namespace AshenPaw
             {
                 if (stateTime >= 1.3f)
                 {
+                    if (levelUpOnRevive) TrainingLevel++;
+                    levelUpOnRevive = false;
                     Health = MaxHealth;
                     capsule.enabled = true;
                     body.bodyType = RigidbodyType2D.Dynamic;
@@ -348,7 +364,8 @@ namespace AshenPaw
                 var combat = target.GetComponent<PlayerCombat>();
                 if (combat != null && combat.TryParry(this, direction)) break;
                 bool heavy = state == State.LungeAttack;
-                if (target.TakeDamage(heavy ? lungeDamage : attackDamage, direction, heavy)) attackLanded = true;
+                int damage = (heavy ? lungeDamage : attackDamage) + Defeats * (Defeats + 7) / 2;
+                if (target.TakeDamage(damage, direction, heavy)) attackLanded = true;
                 break;
             }
         }
@@ -418,6 +435,7 @@ namespace AshenPaw
 
         private void Die()
         {
+            levelUpOnRevive = LevelsUp && Health == 0;
             Health = 0;
             criticalOwner = null;
             criticalRecoilTime = 0f;
@@ -516,7 +534,7 @@ namespace AshenPaw
             }
             bool showHealthDetails = PlayerDebug.ShowEnemyHealth;
             if (status != null) status.gameObject.SetActive(showHealthDetails);
-            if (enemyName != null) enemyName.gameObject.SetActive(showHealthDetails);
+            if (enemyName != null) enemyName.gameObject.SetActive(showHealthDetails || LevelsUp);
             if (healthBar != null) healthBar.position = transform.position + Vector3.up * (1.65f * Size + 0.4f);
             if (healthFill != null)
             {
@@ -530,7 +548,8 @@ namespace AshenPaw
             if (enemyName != null)
             {
                 bool open = IsParried && criticalOwner == null;
-                enemyName.text = open ? "OPEN" : dummyMode ? "DUMMY" : "SKELETON";
+                enemyName.text = LevelsUp ? (open && showHealthDetails ? $"LEVEL {TrainingLevel} | OPEN" : $"LEVEL {TrainingLevel}")
+                    : open ? "OPEN" : dummyMode ? "DUMMY" : "SKELETON";
                 enemyName.color = open ? new Color32(255, 197, 120, 255) : UiTheme.Muted;
             }
         }

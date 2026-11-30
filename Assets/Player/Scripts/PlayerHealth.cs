@@ -163,15 +163,28 @@ namespace AshenPaw
             }
             if (IsDead)
             {
-                movement.BeginDeath();
-                DeathElapsed = 0f;
-                Death?.Invoke();
-                float animationTime = visuals != null ? visuals.DeathAnimationLength : 0f;
-                float soundTime = playerAudio != null && playerAudio.isActiveAndEnabled ? playerAudio.DeathSoundDuration : 0f;
-                dissolveEnd = Mathf.Max(animationTime + 0.55f + DissolveDuration, soundTime + 0.15f);
+                StartDeath();
             }
             else movement.ReceiveHit(direction, heavy);
             return true;
+        }
+
+        internal void DieFromFall()
+        {
+            if (IsDead) return;
+            Health = 0;
+            combat?.CancelAttack();
+            StartDeath();
+        }
+
+        private void StartDeath()
+        {
+            movement.BeginDeath();
+            DeathElapsed = 0f;
+            Death?.Invoke();
+            float animationTime = visuals != null ? visuals.DeathAnimationLength : 0f;
+            float soundTime = playerAudio != null && playerAudio.isActiveAndEnabled ? playerAudio.DeathSoundDuration : 0f;
+            dissolveEnd = Mathf.Max(animationTime + 0.55f + DissolveDuration, soundTime + 0.15f);
         }
 
         private void Update()
