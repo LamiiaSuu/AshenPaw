@@ -3386,7 +3386,7 @@ MonoBehaviour:
   player: {fileID: 1609381825}
   startX: 13.1
   startHeights: {x: -0.15, y: 16}
-  finishX: 148.9
+  finishX: 159.91
   finishHeights: {x: 7, y: 13.8}
   checkpoints: []
 --- !u!1 &586638423
