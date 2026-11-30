@@ -53,12 +53,14 @@ namespace AshenPaw
         [SerializeField] private Material effectMaterial;
 
         public bool DummyMode => dummyMode;
+        [SerializeField, Min(0)] private int ashReward = 25;
         public int Health { get; private set; }
         public int MaxHealth => dummyMode ? 500 : 100 + Defeats * (25 + 5 * (Defeats - 1));
         internal bool LevelsUp => trainingGround != null && !dummyMode;
         internal int TrainingLevel { get; private set; } = 1;
         private int Defeats => TrainingLevel - 1;
         private const float RespawnDelay = 3f;
+        private const float SkeletonDeathDuration = 1.3f;
         private const int LevelsBetweenSkeletons = 2;
         private const float CourtyardMoveMultiplier = 1.2f;
         private const float CourtyardLungeReach = 0.65f;
@@ -256,7 +258,7 @@ namespace AshenPaw
             }
             if (state == State.Reviving)
             {
-                if (stateTime >= 1.3f)
+                if (stateTime >= SkeletonDeathDuration)
                 {
                     defeated = false;
                     Health = MaxHealth;
@@ -591,7 +593,13 @@ namespace AshenPaw
             if (Health == 0)
             {
                 if (dummyMode) ChangeState(State.Breaking);
-                else Die();
+                else
+                {
+                    if (target == null) FindPlayer();
+                    int reward = ashReward > 0 ? (int)System.Math.Min(int.MaxValue, (long)ashReward + 5L * Defeats) : 0;
+                    target?.AshWallet?.GatherFrom(body.position + Vector2.up * (0.27f * Size), reward, SkeletonDeathDuration);
+                    Die();
+                }
             }
             else if (dummyMode || heavy || state == State.Idle || state == State.Chase || state == State.Hurt)
             {
@@ -783,7 +791,7 @@ namespace AshenPaw
                         case State.Parried: frames = skeletonHit; duration = 0.28f; break;
                         case State.Hurt: frames = skeletonHit; duration = hurtDuration; break;
                         case State.Dead:
-                        case State.Reviving: frames = skeletonDeath; duration = 1.3f; break;
+                        case State.Reviving: frames = skeletonDeath; duration = SkeletonDeathDuration; break;
                         default: frames = skeletonIdle; duration = 0.6f; loop = true; break;
                     }
                 }

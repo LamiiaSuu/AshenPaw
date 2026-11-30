@@ -17,6 +17,7 @@ namespace AshenPaw
         [SerializeField, Range(0.01f, 1f)] private float exhaustionRecoveryFraction = 0.20f;
         [SerializeField, Min(0f)] private float stamina = 100f;
 
+        internal PlayerAsh AshWallet { get; private set; }
         public int Health { get; private set; }
         public bool IsDead => Health == 0;
         internal bool BlocksActions => IsDead || revealRemaining > 0f;
@@ -69,6 +70,8 @@ namespace AshenPaw
             visuals = GetComponent<PlayerVisuals>();
             playerAudio = GetComponent<PlayerAudio>();
             RestoreVitals();
+            if (Application.isPlaying)
+                AshWallet = GetComponent<PlayerAsh>() ?? gameObject.AddComponent<PlayerAsh>();
             if (Application.isPlaying && hudPrefab != null)
             {
                 hud = Instantiate(hudPrefab);
@@ -190,6 +193,7 @@ namespace AshenPaw
         private void StartDeath()
         {
             movement.BeginDeath();
+            AshWallet?.DropAsh();
             DeathElapsed = 0f;
             Death?.Invoke();
             float animationTime = visuals != null ? visuals.DeathAnimationLength : 0f;

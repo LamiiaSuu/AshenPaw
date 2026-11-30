@@ -118,6 +118,7 @@ namespace AshenPaw
         private bool airDodgeUsed, airDodge;
         private bool dodgeConfirmed;
         private Vector2 spawnPosition;
+        internal Vector2 LastSafeGroundPosition { get; private set; }
 
         private void Awake()
         {
@@ -133,7 +134,7 @@ namespace AshenPaw
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             filter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = groundLayers };
-            spawnPosition = body.position;
+            spawnPosition = LastSafeGroundPosition = body.position;
             SetHeight(false);
         }
 
@@ -222,6 +223,7 @@ namespace AshenPaw
             IsGrounded = downwardSpeed >= -0.1f && FindGround(out groundPoint);
             if (IsGrounded)
             {
+                LastSafeGroundPosition = new Vector2(body.position.x, groundPoint.y);
                 wallJumpDirection = 0;
                 if (!wasGrounded) visuals?.PlayLanding(groundPoint, Mathf.Max(fallSpeed, downwardSpeed));
                 combat?.ResetAirAction();
@@ -518,7 +520,7 @@ namespace AshenPaw
             wallLockUntil = 0f;
             wallJumpDirection = 0;
             SetHeight(false);
-            body.position = spawnPosition;
+            body.position = LastSafeGroundPosition = spawnPosition;
             body.linearVelocity = Vector2.zero;
             body.angularVelocity = 0f;
             lastAirVelocityY = 0f;
