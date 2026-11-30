@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -6,10 +7,16 @@ namespace AshenPaw
     [DefaultExecutionOrder(-100)]
     public sealed class PauseMenu : MonoBehaviour
     {
-        private enum Page { Pause, Settings, Sound }
+        private enum Page { Pause, Settings, Sound, Graphics }
 
         private static readonly string[] PauseOptions = { "Continue", "Settings", "Quit Game" };
-        private static readonly string[] SettingsOptions = { "Sound Settings", "Back" };
+        private static readonly string[] SettingsOptions = { "Sound Settings", "Graphics Settings", "Back" };
+        private static readonly (FullScreenMode Mode, string Label)[] DisplayModes =
+        {
+            (FullScreenMode.ExclusiveFullScreen, "Fullscreen"),
+            (FullScreenMode.FullScreenWindow, "Borderless"),
+            (FullScreenMode.Windowed, "Windowed")
+        };
         private static readonly (AudioCategory Category, string Label)[] AudioOptions =
         {
             (AudioCategory.Ambience, "Ambience"),
@@ -19,7 +26,7 @@ namespace AshenPaw
         };
         private const float MenuWidth = 368f;
         private const float MenuHeight = 292f;
-        private const float SettingsHeight = 226f;
+        private const float SettingsHeight = 292f;
         private const float SoundWidth = 416f;
         private const float SoundHeight = 321f;
         private const float Center = MenuWidth * 0.5f;
@@ -47,9 +54,12 @@ namespace AshenPaw
         private float previousTimeScale;
         private bool previousAudioPause;
         private float openedAt;
-        private float markerY, markerVelocity;
+        private Vector2 marker, markerVelocity;
         private Texture2D diamond;
-        private GUIStyle heading, button, volumeLabel, volumeValue, sliderThumb;
+        private GUIStyle heading, button, volumeLabel, volumeValue, sliderThumb, graphicsValue;
+        private readonly List<Vector2Int> resolutions = new();
+        private int displayMode, resolution;
+        private bool graphicsStickHeld;
 
         private void Start() => GameAudioSettings.ApplySavedVolumes();
 
@@ -86,6 +96,12 @@ namespace AshenPaw
                 return;
             }
 
+            if (page == Page.Graphics)
+            {
+                UpdateGraphicsSettings(keys, pad, vertical, confirm);
+                return;
+            }
+
             string[] options = page == Page.Settings ? SettingsOptions : PauseOptions;
             int nextSelection = selection;
             var mouse = Mouse.current;
@@ -100,8 +116,9 @@ namespace AshenPaw
             }
             nextSelection = (nextSelection + vertical + options.Length) % options.Length;
             SetSelection(nextSelection);
-            markerY = Mathf.SmoothDamp(markerY, FirstRow + selection * RowSpacing,
-                ref markerVelocity, 0.045f, Mathf.Infinity, Time.unscaledDeltaTime);
+            if (button != null)
+                marker = Vector2.SmoothDamp(marker, MarkerTarget(options[selection]), ref markerVelocity,
+                    0.045f, Mathf.Infinity, Time.unscaledDeltaTime);
             if (confirm) Select(selection);
         }
 
@@ -147,6 +164,7 @@ namespace AshenPaw
         {
             if (selection == option) return;
             selection = option;
+            markerVelocity = Vector2.zero;
             volumeDirection = 0;
             PlaySelectionSound();
         }
@@ -204,6 +222,7 @@ namespace AshenPaw
             if (page == Page.Settings)
             {
                 if (option == 0) ChangePage(Page.Sound);
+                else if (option == 1) OpenGraphicsSettings();
                 else GoBack();
                 return;
             }
@@ -232,7 +251,8 @@ namespace AshenPaw
             switch (page)
             {
                 case Page.Sound:
-                    ChangePage(Page.Settings);
+                case Page.Graphics:
+                    ChangePage(Page.Settings, page == Page.Graphics ? 1 : 0);
                     break;
                 case Page.Settings:
                     ChangePage(Page.Pause, 1);
@@ -249,8 +269,9 @@ namespace AshenPaw
             page = next;
             selection = selected;
             volumeDirection = 0;
-            markerY = FirstRow + selection * RowSpacing;
-            markerVelocity = 0f;
+            markerVelocity = Vector2.zero;
+            if (button != null && (page == Page.Pause || page == Page.Settings))
+                marker = MarkerTarget((page == Page.Settings ? SettingsOptions : PauseOptions)[selection]);
         }
 
         private void OnGUI()
@@ -260,8 +281,11 @@ namespace AshenPaw
             {
                 heading = new GUIStyle(GUIStyle.none) { font = UiTheme.MenuFont, fontSize = 14, alignment = TextAnchor.MiddleCenter };
                 button = new GUIStyle(heading) { fontSize = 30 };
+                if (page == Page.Pause || page == Page.Settings)
+                    marker = MarkerTarget((page == Page.Settings ? SettingsOptions : PauseOptions)[selection]);
                 volumeLabel = new GUIStyle(heading) { fontSize = 19, alignment = TextAnchor.MiddleLeft };
                 volumeValue = new GUIStyle(volumeLabel) { fontSize = 16, alignment = TextAnchor.MiddleRight };
+                graphicsValue = new GUIStyle(volumeLabel) { alignment = TextAnchor.MiddleCenter };
                 sliderThumb = new GUIStyle(GUIStyle.none) { fixedWidth = 12f, fixedHeight = 20f };
                 heading.normal.textColor = UiTheme.Gold;
                 diamond = CreateDiamond();
@@ -286,6 +310,7 @@ namespace AshenPaw
             {
                 Page.Settings => "S  E  T  T  I  N  G  S",
                 Page.Sound => "S  O  U  N  D",
+                Page.Graphics => "G  R  A  P  H  I  C  S",
                 _ => "P  A  U  S  E  D"
             };
             GUI.Label(new Rect(0f, 8f, width, 24f), title, heading);
@@ -296,10 +321,14 @@ namespace AshenPaw
             {
                 DrawAudioSettings();
             }
+            else if (page == Page.Graphics)
+            {
+                DrawGraphicsSettings();
+            }
             else
             {
                 string[] options = page == Page.Settings ? SettingsOptions : PauseOptions;
-                DrawSelection(markerY);
+                DrawSelection(marker, Center);
                 for (int i = 0; i < options.Length; i++)
                 {
                     float y = FirstRow + i * RowSpacing;
@@ -326,7 +355,7 @@ namespace AshenPaw
         private Vector2 MenuSize() => page switch
         {
             Page.Settings => new Vector2(MenuWidth, SettingsHeight),
-            Page.Sound => new Vector2(SoundWidth, SoundHeight),
+            Page.Sound or Page.Graphics => new Vector2(SoundWidth, SoundHeight),
             _ => new Vector2(MenuWidth, MenuHeight)
         };
 
@@ -372,8 +401,118 @@ namespace AshenPaw
             }
 
             bool backSelected = selection == AudioOptions.Length;
-            if (backSelected) DrawSelection(BackRow, SoundWidth * 0.5f);
+            if (backSelected) DrawSelection(BackRow, "Back", SoundWidth * 0.5f);
             if (DrawButton(SoundBackButton(), "Back", backSelected)) GoBack();
+        }
+
+
+        private void OpenGraphicsSettings()
+        {
+            displayMode = Screen.fullScreenMode switch
+            {
+                FullScreenMode.ExclusiveFullScreen => 0,
+                FullScreenMode.Windowed => 2,
+                _ => 1
+            };
+
+            resolutions.Clear();
+            foreach (var mode in Screen.resolutions)
+            {
+                var size = new Vector2Int(mode.width, mode.height);
+                if (size.x > 0 && size.y > 0 && !resolutions.Contains(size)) resolutions.Add(size);
+            }
+            var current = new Vector2Int(Screen.width, Screen.height);
+            if (resolutions.Count == 0)
+                resolutions.AddRange(new[] { new Vector2Int(1280, 720), new Vector2Int(1920, 1080) });
+            if (Screen.fullScreenMode != FullScreenMode.ExclusiveFullScreen && !resolutions.Contains(current))
+                resolutions.Add(current);
+            resolutions.Sort((a, b) => a.x == b.x ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));
+
+            resolution = 0;
+            float bestDistance = float.PositiveInfinity;
+            for (int i = 0; i < resolutions.Count; i++)
+            {
+                float distance = ((Vector2)(resolutions[i] - current)).sqrMagnitude;
+                if (distance >= bestDistance) continue;
+                resolution = i;
+                bestDistance = distance;
+            }
+            graphicsStickHeld = Mathf.Abs(Gamepad.current?.leftStick.x.ReadValue() ?? 0f) >= 0.5f;
+            ChangePage(Page.Graphics);
+        }
+
+        private void UpdateGraphicsSettings(Keyboard keys, Gamepad pad, int vertical, bool confirm)
+        {
+            if (vertical != 0) SetSelection((selection + vertical + 4) % 4);
+            float stick = pad?.leftStick.x.ReadValue() ?? 0f;
+            bool stickStep = Mathf.Abs(stick) >= 0.5f && !graphicsStickHeld;
+            graphicsStickHeld = Mathf.Abs(stick) >= 0.5f;
+            bool left = keys?.leftArrowKey.wasPressedThisFrame == true || keys?.aKey.wasPressedThisFrame == true
+                || pad?.dpad.left.wasPressedThisFrame == true || stickStep && stick < 0f;
+            bool right = keys?.rightArrowKey.wasPressedThisFrame == true || pad?.dpad.right.wasPressedThisFrame == true
+                || keys?.dKey.wasPressedThisFrame == true || stickStep && stick > 0f;
+            int horizontal = (right ? 1 : 0) - (left ? 1 : 0);
+            if (horizontal != 0) AdjustGraphics(selection, horizontal);
+            if (!confirm) return;
+            if (selection == 2) ApplyGraphicsSettings();
+            else if (selection == 3) GoBack();
+            else AdjustGraphics(selection, 1);
+        }
+
+        private void AdjustGraphics(int row, int direction)
+        {
+            if (row == 0) displayMode = (displayMode + direction + DisplayModes.Length) % DisplayModes.Length;
+            else if (row == 1) resolution = (resolution + direction + resolutions.Count) % resolutions.Count;
+            else return;
+            PlaySelectionSound();
+        }
+
+        private void ApplyGraphicsSettings()
+        {
+            Vector2Int size = resolutions[resolution];
+            Screen.SetResolution(size.x, size.y, DisplayModes[displayMode].Mode);
+            PlaySelectionSound();
+        }
+
+        private void DrawGraphicsSettings()
+        {
+            Vector2Int size = resolutions[resolution];
+            DrawGraphicsOption(0, 88f, "Display Mode", DisplayModes[displayMode].Label);
+            DrawGraphicsOption(1, 138f, "Resolution", $"{size.x} × {size.y}");
+
+            bool applySelected = selection == 2;
+            bool backSelected = selection == 3;
+            if (applySelected) DrawSelection(202f, "Apply", SoundWidth * 0.5f);
+            if (backSelected) DrawSelection(252f, "Back", SoundWidth * 0.5f);
+            var apply = new Rect(SoundWidth * 0.5f - 100f, 180f, 200f, 44f);
+            var back = new Rect(SoundWidth * 0.5f - 100f, 230f, 200f, 44f);
+            if (DrawButton(apply, "Apply", applySelected))
+            {
+                SetSelection(2);
+                ApplyGraphicsSettings();
+            }
+            if (DrawButton(back, "Back", backSelected)) GoBack();
+        }
+
+        private void DrawGraphicsOption(int row, float y, string label, string value)
+        {
+            bool selected = selection == row;
+            Color color = selected ? UiTheme.Gold : UiTheme.Ivory;
+            if (selected) DrawDiamond(35f, y, 10f, color);
+            volumeLabel.normal.textColor = color;
+            graphicsValue.normal.textColor = color;
+            GUI.Label(new Rect(52f, y - 14f, 140f, 28f), label, volumeLabel);
+            GUI.Label(new Rect(219f, y - 14f, 128f, 28f), value, graphicsValue);
+            if (DrawButton(new Rect(190f, y - 19f, 30f, 38f), "‹", selected))
+            {
+                SetSelection(row);
+                AdjustGraphics(row, -1);
+            }
+            if (DrawButton(new Rect(347f, y - 19f, 30f, 38f), "›", selected))
+            {
+                SetSelection(row);
+                AdjustGraphics(row, 1);
+            }
         }
 
         private bool DrawButton(Rect rect, string label, bool selected)
@@ -382,10 +521,21 @@ namespace AshenPaw
             return GUI.Button(rect, label, button);
         }
 
-        private void DrawSelection(float y, float center = Center)
+        private const float SelectionDiamondSize = 16f;
+
+        private float MarkerOffset(string label)
+            => button.CalcSize(new GUIContent(label)).x * 0.5f + 12f + SelectionDiamondSize * 0.5f;
+
+        private Vector2 MarkerTarget(string label)
+            => new Vector2(MarkerOffset(label), FirstRow + selection * RowSpacing);
+
+        private void DrawSelection(float y, string label, float center)
+            => DrawSelection(new Vector2(MarkerOffset(label), y), center);
+
+        private void DrawSelection(Vector2 position, float center)
         {
-            DrawDiamond(center - 114f, y, 16f, UiTheme.Gold);
-            DrawDiamond(center + 114f, y, 16f, UiTheme.Gold);
+            DrawDiamond(center - position.x, position.y, SelectionDiamondSize, UiTheme.Gold);
+            DrawDiamond(center + position.x, position.y, SelectionDiamondSize, UiTheme.Gold);
         }
 
         private void DrawDivider(float center, float y, float extent, float gap, float diamondSize, Color line, Color jewel)
