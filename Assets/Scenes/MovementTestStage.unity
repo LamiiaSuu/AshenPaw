@@ -5471,6 +5471,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1057051270}
   - component: {fileID: 1057051271}
+  - component: {fileID: 1057051272}
   m_Layer: 0
   m_Name: 00 - Background (no collisions)
   m_TagString: Untagged
@@ -5497,6 +5498,32 @@ Transform:
   - {fileID: 1700100021}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1057051272
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1057051269}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7194a27c6ab44629475f70480a6f553, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::AshenPaw.StageAmbience
+  windLoop: {fileID: 8300000, guid: 438626157a2e47e497d69bf57f91d22a, type: 3}
+  distantCalls:
+  - {fileID: 8300000, guid: ab55864185ad43058b0df222f3e13c3f, type: 3}
+  - {fileID: 8300000, guid: 90a360c34a814e409e70d085b0f49119, type: 3}
+  - {fileID: 8300000, guid: 98a30125619e45b1840e245cd6d0b6c9, type: 3}
+  - {fileID: 8300000, guid: a65aed4511934d21af966c54cc0b4d34, type: 3}
+  - {fileID: 8300000, guid: 0cd0101d522c47f89b116268c2faf962, type: 3}
+  - {fileID: 8300000, guid: ad654763617a4bd2bbb05fbb088285c0, type: 3}
+  - {fileID: 8300000, guid: f9b2a882ac0143be81038fe00201b1b8, type: 3}
+  - {fileID: 8300000, guid: 8a1a4904170646eebe733a4c1d50cf14, type: 3}
+  - {fileID: 8300000, guid: d8c7a0013dcf46ada24d391dbc696486, type: 3}
+  - {fileID: 8300000, guid: aae8df3b371e46aeae18f6d1ed46e362, type: 3}
+  windVolume: 0.028
+  callVolume: 0.101
 --- !u!82 &1057051271
 AudioSource:
   m_ObjectHideFlags: 0
