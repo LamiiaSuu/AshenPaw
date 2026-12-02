@@ -12,6 +12,7 @@ namespace AshenPaw
         [SerializeField] private Vector2 framing = new Vector2(0f, 1.5f);
         [SerializeField, Min(0f)] private float crouchLookDown;
         [SerializeField, Min(0f)] private float lookUpDistance;
+        [SerializeField, Min(0f)] private float stickPanDistance = 10f;
         [SerializeField, Min(0f)] private float crouchLookTime = 1.16f;
         [SerializeField, Range(3f, 12f)] private float zoom = 7f;
         [SerializeField] private bool limitView = true;
@@ -33,6 +34,8 @@ namespace AshenPaw
         private Vector3 velocity;
         private float lookOffset;
         private float lookVelocity;
+        private float stickLookX;
+        private float stickLookVelocity;
         private float pendingLook;
         private float lookHeldFor;
         private bool tracking, wasGrounded, wasDodging, frozen;
@@ -50,7 +53,7 @@ namespace AshenPaw
             if (shake == null) shake = gameObject.AddComponent<HitCameraShake>();
             tracking = false;
             velocity = Vector3.zero;
-            lookOffset = pendingLook = lookHeldFor = 0f;
+            lookOffset = pendingLook = lookHeldFor = stickLookX = stickLookVelocity = 0f;
             lookVelocity = 0f;
             criticalFocusBlend = 0f;
         }
@@ -113,7 +116,7 @@ namespace AshenPaw
             if (target != null && target != player) return;
             tracking = false;
             velocity = Vector3.zero;
-            lookOffset = lookVelocity = pendingLook = lookHeldFor = criticalFocusBlend = 0f;
+            lookOffset = lookVelocity = pendingLook = lookHeldFor = stickLookX = stickLookVelocity = criticalFocusBlend = 0f;
         }
 
         private void LateUpdate()
@@ -143,10 +146,13 @@ namespace AshenPaw
             criticalFocusBlend = Mathf.Lerp(criticalFocusBlend, focusTarget, 1f - Mathf.Exp(-focusRate * Time.deltaTime));
             desired = Vector2.Lerp(desired, criticalFocusPoint, criticalFocusBlend);
             if (targetHealth != null && targetHealth.BlocksActions)
-                lookVelocity = pendingLook = lookHeldFor = 0f;
+                lookVelocity = pendingLook = lookHeldFor = stickLookVelocity = 0f;
             else
             {
-                float requestedLook = GetLookOffset();
+                Vector2 stick = Gamepad.current?.rightStick.ReadValue() ?? Vector2.zero;
+                stick = stick.sqrMagnitude > 0.01f ? Vector2.ClampMagnitude(stick, 1f) : Vector2.zero;
+                bool stickPanning = stick != Vector2.zero;
+                float requestedLook = stickPanning ? 0f : GetLookOffset();
                 if (requestedLook != pendingLook || requestedLook == 0f)
                 {
                     pendingLook = requestedLook;
@@ -155,9 +161,15 @@ namespace AshenPaw
                 else
                     lookHeldFor += Time.deltaTime;
                 float desiredLook = lookHeldFor >= 0.15f ? pendingLook : 0f;
+                if (stickPanning)
+                    desiredLook = stick.y * (stick.y < 0f ? crouchLookDown : lookUpDistance);
                 if (desiredLook == 0f && lookOffset * lookVelocity > 0f)
                     lookVelocity = 0f;
-                lookOffset = Mathf.SmoothDamp(lookOffset, desiredLook, ref lookVelocity, desiredLook == 0f ? 0.24f : crouchLookTime);
+                float verticalTime = stickPanning ? 0.36f : crouchLookTime;
+                lookOffset = Mathf.SmoothDamp(lookOffset, desiredLook, ref lookVelocity, desiredLook == 0f ? 0.24f : verticalTime);
+                if (stick.x == 0f && stickLookX * stickLookVelocity > 0f)
+                    stickLookVelocity = 0f;
+                stickLookX = Mathf.SmoothDamp(stickLookX, stick.x * stickPanDistance, ref stickLookVelocity, stick.x == 0f ? 0.24f : 0.36f);
             }
             float minViewY = levelMin.y + Mathf.Min(0f, lookOffset);
             float maxViewY = levelMax.y + Mathf.Max(0f, lookOffset);
@@ -171,13 +183,16 @@ namespace AshenPaw
                 desired.x = Bound(desired.x, levelMin.x, levelMax.x, halfX);
                 desired.y = Bound(desired.y, levelMin.y, levelMax.y, halfY);
             }
+            desired.x += stickLookX * (1f - criticalFocusBlend);
             desired.y += lookOffset * (1f - criticalFocusBlend);
             bool teleport = tracking && Vector2.Distance(transform.position, desired) > 18f;
             transform.position = !tracking || teleport || followDelay <= 0f ? desired : Vector3.SmoothDamp(transform.position, desired, ref velocity, followDelay, Mathf.Infinity, Mathf.Max(0.0001f, Time.deltaTime));
             if (limitView)
             {
                 Vector3 bounded = transform.position;
-                bounded.x = Bound(bounded.x, levelMin.x, levelMax.x, view.orthographicSize * view.aspect);
+                float minViewX = levelMin.x + Mathf.Min(0f, stickLookX);
+                float maxViewX = levelMax.x + Mathf.Max(0f, stickLookX);
+                bounded.x = Bound(bounded.x, minViewX, maxViewX, view.orthographicSize * view.aspect);
                 bounded.y = Bound(bounded.y, minViewY, maxViewY, view.orthographicSize);
                 transform.position = bounded;
             }
