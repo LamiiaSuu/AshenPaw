@@ -37,6 +37,8 @@ namespace AshenPaw
         private float stickLookX;
         private float stickLookVelocity;
         private float followCatchUp;
+        private int steadyHeading;
+        private float steadyHeadingTime;
         private float airFramingTime;
         private float airFramingOffset;
         private float airFramingVelocity;
@@ -58,7 +60,8 @@ namespace AshenPaw
             if (shake == null) shake = gameObject.AddComponent<HitCameraShake>();
             tracking = false;
             airFramingTime = airFramingOffset = airFramingVelocity = 0f;
-            followCatchUp = movementLookAhead = 0f;
+            steadyHeading = 0;
+            steadyHeadingTime = followCatchUp = movementLookAhead = 0f;
             velocity = Vector3.zero;
             lookOffset = pendingLook = lookHeldFor = stickLookX = stickLookVelocity = 0f;
             lookVelocity = 0f;
@@ -123,7 +126,8 @@ namespace AshenPaw
             if (target != null && target != player) return;
             tracking = false;
             airFramingTime = airFramingOffset = airFramingVelocity = 0f;
-            followCatchUp = movementLookAhead = 0f;
+            steadyHeading = 0;
+            steadyHeadingTime = followCatchUp = movementLookAhead = 0f;
             velocity = Vector3.zero;
             lookOffset = lookVelocity = pendingLook = lookHeldFor = stickLookX = stickLookVelocity = criticalFocusBlend = 0f;
         }
@@ -172,9 +176,15 @@ namespace AshenPaw
                 stick = stick.sqrMagnitude > 0.01f ? Vector2.ClampMagnitude(stick, 1f) : Vector2.zero;
                 bool stickPanning = stick != Vector2.zero;
                 float horizontalSpeed = targetBody != null ? targetBody.linearVelocity.x : 0f;
+                int heading = stickPanning || Mathf.Abs(horizontalSpeed) <= 0.75f ? 0 : (int)Mathf.Sign(horizontalSpeed);
+                if (heading != steadyHeading || heading == 0)
+                    steadyHeadingTime = 0f;
+                else
+                    steadyHeadingTime = Mathf.Min(0.55f, steadyHeadingTime + Time.deltaTime);
+                steadyHeading = heading;
+                float leadBlend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 0.55f, steadyHeadingTime));
                 float predictionTime = target.IsWallJumping ? 0.05f : 0.14f;
-                float desiredLead = stickPanning || Mathf.Abs(horizontalSpeed) <= 0.15f
-                    ? 0f : Mathf.Clamp(horizontalSpeed * predictionTime, -2f, 2f);
+                float desiredLead = Mathf.Clamp(horizontalSpeed * predictionTime, -2f, 2f) * leadBlend;
                 float leadResponse = stickPanning ? 10f : target.IsWallJumping ? 1.8f : 3.2f;
                 movementLookAhead = Mathf.Lerp(movementLookAhead, desiredLead, 1f - Mathf.Exp(-leadResponse * Time.deltaTime));
                 float requestedLook = stickPanning ? 0f : GetLookOffset();
@@ -225,7 +235,7 @@ namespace AshenPaw
                 Vector3 next = Vector3.SmoothDamp(current, desired, ref velocity, followDelay, Mathf.Infinity, dt);
                 bool manualFraming = Mathf.Abs(stickLookX) >= 0.05f || criticalFocusBlend >= 0.05f;
                 float gap = Mathf.Abs(desired.x - current.x);
-                float desiredCatchUp = manualFraming ? 0f : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.9f, 2.4f, gap));
+                float desiredCatchUp = manualFraming ? 0f : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.9f, 2.4f, gap)) * Mathf.InverseLerp(0.2f, 0.45f, steadyHeadingTime);
                 followCatchUp = Mathf.Lerp(followCatchUp, desiredCatchUp, 1f - Mathf.Exp(-5f * dt));
                 if (!manualFraming && followCatchUp > 0.001f)
                 {
