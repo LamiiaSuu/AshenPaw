@@ -13,6 +13,7 @@ Im Mittelpunkt stehen präzises Movement, Nahkampf und Bosskämpfe. Geplant ist 
 | Ducken | S / Pfeil runter / linke Strg | Stick / Steuerkreuz runter |
 | Kamera hoch | W / Pfeil hoch halten | Linken Stick / Steuerkreuz hoch halten |
 | Kamera runter | Geduckt bleiben | Geduckt bleiben |
+| Kamera frei schwenken | Nicht belegt | Rechter Stick |
 | Dash | Linke Shift / K | B |
 | Light Attack / Combo | Linksklick, für die Combo erneut klicken | X, für die Combo erneut drücken |
 | Parieren | E | RB |
