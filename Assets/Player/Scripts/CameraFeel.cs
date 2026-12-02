@@ -36,6 +36,8 @@ namespace AshenPaw
         private float lookVelocity;
         private float stickLookX;
         private float stickLookVelocity;
+        private float followCatchUp;
+        private float movementLookAhead;
         private float pendingLook;
         private float lookHeldFor;
         private bool tracking, wasGrounded, wasDodging, frozen;
@@ -52,6 +54,7 @@ namespace AshenPaw
             shake = GetComponent<HitCameraShake>();
             if (shake == null) shake = gameObject.AddComponent<HitCameraShake>();
             tracking = false;
+            followCatchUp = movementLookAhead = 0f;
             velocity = Vector3.zero;
             lookOffset = pendingLook = lookHeldFor = stickLookX = stickLookVelocity = 0f;
             lookVelocity = 0f;
@@ -115,6 +118,7 @@ namespace AshenPaw
         {
             if (target != null && target != player) return;
             tracking = false;
+            followCatchUp = movementLookAhead = 0f;
             velocity = Vector3.zero;
             lookOffset = lookVelocity = pendingLook = lookHeldFor = stickLookX = stickLookVelocity = criticalFocusBlend = 0f;
         }
@@ -152,6 +156,12 @@ namespace AshenPaw
                 Vector2 stick = Gamepad.current?.rightStick.ReadValue() ?? Vector2.zero;
                 stick = stick.sqrMagnitude > 0.01f ? Vector2.ClampMagnitude(stick, 1f) : Vector2.zero;
                 bool stickPanning = stick != Vector2.zero;
+                float horizontalSpeed = targetBody != null ? targetBody.linearVelocity.x : 0f;
+                float predictionTime = target.IsWallJumping ? 0.05f : 0.14f;
+                float desiredLead = stickPanning || Mathf.Abs(horizontalSpeed) <= 0.15f
+                    ? 0f : Mathf.Clamp(horizontalSpeed * predictionTime, -2f, 2f);
+                float leadResponse = stickPanning ? 10f : target.IsWallJumping ? 1.8f : 3.2f;
+                movementLookAhead = Mathf.Lerp(movementLookAhead, desiredLead, 1f - Mathf.Exp(-leadResponse * Time.deltaTime));
                 float requestedLook = stickPanning ? 0f : GetLookOffset();
                 if (requestedLook != pendingLook || requestedLook == 0f)
                 {
@@ -171,6 +181,7 @@ namespace AshenPaw
                     stickLookVelocity = 0f;
                 stickLookX = Mathf.SmoothDamp(stickLookX, stick.x * stickPanDistance, ref stickLookVelocity, stick.x == 0f ? 0.24f : 0.36f);
             }
+            desired.x += movementLookAhead * (1f - criticalFocusBlend);
             float minViewY = levelMin.y + Mathf.Min(0f, lookOffset);
             float maxViewY = levelMax.y + Mathf.Max(0f, lookOffset);
             desired.z = transform.position.z;
@@ -186,7 +197,29 @@ namespace AshenPaw
             desired.x += stickLookX * (1f - criticalFocusBlend);
             desired.y += lookOffset * (1f - criticalFocusBlend);
             bool teleport = tracking && Vector2.Distance(transform.position, desired) > 18f;
-            transform.position = !tracking || teleport || followDelay <= 0f ? desired : Vector3.SmoothDamp(transform.position, desired, ref velocity, followDelay, Mathf.Infinity, Mathf.Max(0.0001f, Time.deltaTime));
+            if (!tracking || teleport || followDelay <= 0f)
+            {
+                followCatchUp = 0f;
+                transform.position = desired;
+            }
+            else
+            {
+                Vector3 current = transform.position;
+                float dt = Mathf.Max(0.0001f, Time.deltaTime);
+                float horizontalVelocity = velocity.x;
+                Vector3 next = Vector3.SmoothDamp(current, desired, ref velocity, followDelay, Mathf.Infinity, dt);
+                bool manualFraming = Mathf.Abs(stickLookX) >= 0.05f || criticalFocusBlend >= 0.05f;
+                float gap = Mathf.Abs(desired.x - current.x);
+                float desiredCatchUp = manualFraming ? 0f : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.9f, 2.4f, gap));
+                followCatchUp = Mathf.Lerp(followCatchUp, desiredCatchUp, 1f - Mathf.Exp(-5f * dt));
+                if (!manualFraming && followCatchUp > 0.001f)
+                {
+                    float horizontalDelay = followDelay * Mathf.Lerp(1f, 0.72f, followCatchUp);
+                    next.x = Mathf.SmoothDamp(current.x, desired.x, ref horizontalVelocity, horizontalDelay, Mathf.Infinity, dt);
+                    velocity.x = horizontalVelocity;
+                }
+                transform.position = next;
+            }
             if (limitView)
             {
                 Vector3 bounded = transform.position;
