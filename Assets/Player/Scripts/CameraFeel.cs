@@ -37,6 +37,9 @@ namespace AshenPaw
         private float stickLookX;
         private float stickLookVelocity;
         private float followCatchUp;
+        private float airFramingTime;
+        private float airFramingOffset;
+        private float airFramingVelocity;
         private float movementLookAhead;
         private float pendingLook;
         private float lookHeldFor;
@@ -54,6 +57,7 @@ namespace AshenPaw
             shake = GetComponent<HitCameraShake>();
             if (shake == null) shake = gameObject.AddComponent<HitCameraShake>();
             tracking = false;
+            airFramingTime = airFramingOffset = airFramingVelocity = 0f;
             followCatchUp = movementLookAhead = 0f;
             velocity = Vector3.zero;
             lookOffset = pendingLook = lookHeldFor = stickLookX = stickLookVelocity = 0f;
@@ -118,6 +122,7 @@ namespace AshenPaw
         {
             if (target != null && target != player) return;
             tracking = false;
+            airFramingTime = airFramingOffset = airFramingVelocity = 0f;
             followCatchUp = movementLookAhead = 0f;
             velocity = Vector3.zero;
             lookOffset = lookVelocity = pendingLook = lookHeldFor = stickLookX = stickLookVelocity = criticalFocusBlend = 0f;
@@ -139,7 +144,17 @@ namespace AshenPaw
             }
 
             Vector3 targetPosition = !tracking && targetBody != null ? (Vector3)targetBody.position : target.transform.position;
+            if (target.IsGrounded)
+                airFramingTime = airFramingOffset = airFramingVelocity = 0f;
+            else if (targetHealth == null || !targetHealth.BlocksActions)
+            {
+                airFramingTime += Time.deltaTime;
+                float airOffset = airFramingTime > 0.08f ? 1f : 0f;
+                airFramingOffset = Mathf.SmoothDamp(airFramingOffset, airOffset, ref airFramingVelocity, 0.28f);
+            }
+
             Vector3 desired = targetPosition + (Vector3)framing;
+            desired.y -= airFramingOffset;
             float focusTarget = 0f;
             if (targetCombat != null && targetCombat.TryGetCriticalFocus(out Vector2 point))
             {
