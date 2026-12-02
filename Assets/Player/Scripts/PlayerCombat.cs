@@ -278,11 +278,11 @@ namespace AshenPaw
             var mouse = Mouse.current;
             var pad = Gamepad.current;
             var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.eKey.wasPressedThisFrame || pad != null && pad.rightShoulder.wasPressedThisFrame)
+            if (keyboard != null && keyboard.eKey.wasPressedThisFrame || pad != null && pad.leftShoulder.wasPressedThisFrame)
                 TryStartParry();
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame || pad != null && pad.buttonWest.wasPressedThisFrame)
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame || pad != null && pad.rightShoulder.wasPressedThisFrame)
                 QueueLightAttack();
-            SetHeavyHeld(mouse != null && mouse.rightButton.isPressed || pad != null && pad.buttonNorth.isPressed);
+            SetHeavyHeld(mouse != null && mouse.rightButton.isPressed || pad != null && pad.rightTrigger.isPressed);
             Tick(Time.deltaTime);
         }
 

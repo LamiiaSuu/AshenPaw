@@ -196,7 +196,7 @@ namespace AshenPaw
             jumpReleased |= jumpHeld && !held;
             jumpHeld = held;
             if (keyboard != null && (keyboard.leftShiftKey.wasPressedThisFrame || keyboard.kKey.wasPressedThisFrame)
-                || pad != null && pad.buttonEast.wasPressedThisFrame)
+                || pad != null && pad.leftTrigger.wasPressedThisFrame)
             {
                 dodgeQueued = CanAffordDodge;
                 dodgeBufferUntil = clock + 0.16f;

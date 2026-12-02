@@ -14,20 +14,20 @@ Im Mittelpunkt stehen präzises Movement, Nahkampf und Bosskämpfe. Geplant ist 
 | Kamera hoch | W / Pfeil hoch halten | Linken Stick / Steuerkreuz hoch halten |
 | Kamera runter | Geduckt bleiben | Geduckt bleiben |
 | Kamera frei schwenken | Nicht belegt | Rechter Stick |
-| Dash | Linke Shift / K | B |
-| Light Attack / Combo | Linksklick, für die Combo erneut klicken | X, für die Combo erneut drücken |
-| Parieren | E | RB |
-| Konterbiss / Visceral Attack | Linksklick nah am parierten Gegner | X nah am parierten Gegner |
-| Heavy-Biss am Boden | Rechtsklick kurz tippen | Y kurz tippen |
-| Heavy Pounce am Boden | Rechtsklick halten und loslassen | Y halten und loslassen |
-| Schnappbiss nach Light Attack | Rechtsklick kurz tippen | Y kurz tippen |
-| Biss mit Seitenwechsel nach Light Attack | Rechtsklick halten | Y halten |
-| Dash-Strike | Im Dash Linksklick | Im Dash X |
-| Schnappbiss im Dash | Im Dash Rechtsklick kurz tippen | Im Dash Y kurz tippen |
-| Biss mit Seitenwechsel im Dash | Im Dash Rechtsklick halten | Im Dash Y halten |
-| Rundumangriff in der Luft | In der Luft Linksklick | In der Luft X |
-| Luftbiss zum nächsten Gegner, ohne Ziel Luftdash | In der Luft Rechtsklick | In der Luft Y |
-| Sturzangriff | Beim Luft-Rechtsklick nach unten drücken | Beim Luft-Y Stick / Steuerkreuz runter |
+| Dash | Linke Shift / K | LT |
+| Light Attack / Combo | Linksklick, für die Combo erneut klicken | RB, für die Combo erneut drücken |
+| Parieren | E | LB |
+| Konterbiss / Visceral Attack | Linksklick nah am parierten Gegner | RB nah am parierten Gegner |
+| Heavy-Biss am Boden | Rechtsklick kurz tippen | RT kurz tippen |
+| Heavy Pounce am Boden | Rechtsklick halten und loslassen | RT halten und loslassen |
+| Schnappbiss nach Light Attack | Rechtsklick kurz tippen | RT kurz tippen |
+| Biss mit Seitenwechsel nach Light Attack | Rechtsklick halten | RT halten |
+| Dash-Strike | Im Dash Linksklick | Im Dash RB |
+| Schnappbiss im Dash | Im Dash Rechtsklick kurz tippen | Im Dash RT kurz tippen |
+| Biss mit Seitenwechsel im Dash | Im Dash Rechtsklick halten | Im Dash RT halten |
+| Rundumangriff in der Luft | In der Luft Linksklick | In der Luft RB |
+| Luftbiss zum nächsten Gegner, ohne Ziel Luftdash | In der Luft Rechtsklick | In der Luft RT |
+| Sturzangriff | Beim Luft-Rechtsklick nach unten drücken | Beim Luft-RT Stick / Steuerkreuz runter |
 | Dummy / Skelett wechseln | G | Nicht belegt |
 | Waves links zurücksetzen | R im linken Kampfbereich | Nicht belegt |
 | Debug-Modus ein- / ausblenden | H | Nicht belegt |
@@ -45,13 +45,13 @@ Pfeile zeigen die Reihenfolge. Die meisten Inputs können gebuffered werden.
 
 | Combo | Tastatur / Maus | Xbox | Description |
 | --- | --- | --- | --- |
-| 3er Light Combo | Linksklick → Linksklick → Linksklick | X → X → X | Der dritte Schlag macht am meisten Schaden und springt ein Stück nach vorne. |
-| Any Lights → Schnappbiss | Linksklick(e) → kurz tippen | X → Y kurz tippen | Schneller Biss als alternativer Finisher. |
-| Light → Biss mit Seitenwechsel | Linksklick → während des Schlags Rechtsklick halten | X → während des Schlags Y halten | Am Gegner vorbeiziehen und beim Umdrehen zurückbeißen. Dabei können Movement-Inputs die Seite bestimmen. |
-| Dash → Dash-Strike | Shift / K → im Dash Linksklick | B → im Dash X | Früh drücken, wenn du den Gegner auf dem Weg durch ihn treffen willst. Die Hitbox reicht auch nach vorne. |
-| Dash → Heavy | Shift / K → im Dash Rechtsklick kurz tippen | B → im Dash Y kurz tippen | Bricht den Dash früh für einen kurzen Biss nach vorne ab. |
-| Dash → Biss mit Seitenwechsel | Shift / K → im Dash Rechtsklick halten | B → im Dash Y halten | Früh halten, um noch während des Dashs in den Seitenwechsel zu gehen. Dabei können Movement-Inputs die Seite bestimmen. |
-| Heavy Pounce → Dash | Rechtsklick laden → nach einem Whiff Shift / K | Y laden → nach einem Whiff B | Wenn du ins Leere beißt, kannst du ohne Recovery direkt weiter dashen. |
+| 3er Light Combo | Linksklick → Linksklick → Linksklick | RB → RB → RB | Der dritte Schlag macht am meisten Schaden und springt ein Stück nach vorne. |
+| Any Lights → Schnappbiss | Linksklick(e) → kurz tippen | RB → RT kurz tippen | Schneller Biss als alternativer Finisher. |
+| Light → Biss mit Seitenwechsel | Linksklick → während des Schlags Rechtsklick halten | RB → während des Schlags RT halten | Am Gegner vorbeiziehen und beim Umdrehen zurückbeißen. Dabei können Movement-Inputs die Seite bestimmen. |
+| Dash → Dash-Strike | Shift / K → im Dash Linksklick | LT → im Dash RB | Früh drücken, wenn du den Gegner auf dem Weg durch ihn treffen willst. Die Hitbox reicht auch nach vorne. |
+| Dash → Heavy | Shift / K → im Dash Rechtsklick kurz tippen | LT → im Dash RT kurz tippen | Bricht den Dash früh für einen kurzen Biss nach vorne ab. |
+| Dash → Biss mit Seitenwechsel | Shift / K → im Dash Rechtsklick halten | LT → im Dash RT halten | Früh halten, um noch während des Dashs in den Seitenwechsel zu gehen. Dabei können Movement-Inputs die Seite bestimmen. |
+| Heavy Pounce → Dash | Rechtsklick laden → nach einem Whiff Shift / K | RT laden → nach einem Whiff LT | Wenn du ins Leere beißt, kannst du ohne Recovery direkt weiter dashen. |
 
 ## UI-Fonts
 
