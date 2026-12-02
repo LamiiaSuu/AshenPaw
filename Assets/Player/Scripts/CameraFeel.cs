@@ -12,7 +12,7 @@ namespace AshenPaw
         [SerializeField] private Vector2 framing = new Vector2(0f, 1.5f);
         [SerializeField, Min(0f)] private float crouchLookDown;
         [SerializeField, Min(0f)] private float lookUpDistance;
-        [SerializeField, Min(0f)] private float crouchLookTime = 0.48f;
+        [SerializeField, Min(0f)] private float crouchLookTime = 1.16f;
         [SerializeField, Range(3f, 12f)] private float zoom = 7f;
         [SerializeField] private bool limitView = true;
         [SerializeField] private Vector2 levelMin = new Vector2(-21f, -5f);
@@ -33,6 +33,8 @@ namespace AshenPaw
         private Vector3 velocity;
         private float lookOffset;
         private float lookVelocity;
+        private float pendingLook;
+        private float lookHeldFor;
         private bool tracking, wasGrounded, wasDodging, frozen;
         private float thawAt, oldTimeScale, flashUntil;
         private float frozenFixedDelta;
@@ -48,7 +50,7 @@ namespace AshenPaw
             if (shake == null) shake = gameObject.AddComponent<HitCameraShake>();
             tracking = false;
             velocity = Vector3.zero;
-            lookOffset = 0f;
+            lookOffset = pendingLook = lookHeldFor = 0f;
             lookVelocity = 0f;
             criticalFocusBlend = 0f;
         }
@@ -111,7 +113,7 @@ namespace AshenPaw
             if (target != null && target != player) return;
             tracking = false;
             velocity = Vector3.zero;
-            lookOffset = lookVelocity = criticalFocusBlend = 0f;
+            lookOffset = lookVelocity = pendingLook = lookHeldFor = criticalFocusBlend = 0f;
         }
 
         private void LateUpdate()
@@ -141,9 +143,22 @@ namespace AshenPaw
             criticalFocusBlend = Mathf.Lerp(criticalFocusBlend, focusTarget, 1f - Mathf.Exp(-focusRate * Time.deltaTime));
             desired = Vector2.Lerp(desired, criticalFocusPoint, criticalFocusBlend);
             if (targetHealth != null && targetHealth.BlocksActions)
-                lookVelocity = 0f;
+                lookVelocity = pendingLook = lookHeldFor = 0f;
             else
-                lookOffset = Mathf.SmoothDamp(lookOffset, GetLookOffset(), ref lookVelocity, crouchLookTime);
+            {
+                float requestedLook = GetLookOffset();
+                if (requestedLook != pendingLook || requestedLook == 0f)
+                {
+                    pendingLook = requestedLook;
+                    lookHeldFor = 0f;
+                }
+                else
+                    lookHeldFor += Time.deltaTime;
+                float desiredLook = lookHeldFor >= 0.15f ? pendingLook : 0f;
+                if (desiredLook == 0f && lookOffset * lookVelocity > 0f)
+                    lookVelocity = 0f;
+                lookOffset = Mathf.SmoothDamp(lookOffset, desiredLook, ref lookVelocity, desiredLook == 0f ? 0.24f : crouchLookTime);
+            }
             float minViewY = levelMin.y + Mathf.Min(0f, lookOffset);
             float maxViewY = levelMax.y + Mathf.Max(0f, lookOffset);
             desired.z = transform.position.z;
@@ -179,7 +194,11 @@ namespace AshenPaw
         private float GetLookOffset()
         {
             if (!target.IsGrounded || target.IsDodging) return 0f;
-            if (target.IsCrouching && target.IsDuckHeld) return -crouchLookDown;
+            if (target.IsCrouching && target.IsDuckHeld)
+            {
+                bool movingSideways = target.HasHorizontalInput || (targetBody != null && Mathf.Abs(targetBody.linearVelocity.x) > 0.15f);
+                return movingSideways ? 0f : -crouchLookDown;
+            }
 
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;

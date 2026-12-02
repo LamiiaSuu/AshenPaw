@@ -308,9 +308,9 @@ MonoBehaviour:
   target: {fileID: 0}
   followDelay: 0.16
   framing: {x: 0, y: 2}
-  crouchLookDown: 2.6
-  lookUpDistance: 2.6
-  crouchLookTime: 0.48
+  crouchLookDown: 3.5
+  lookUpDistance: 3.1
+  crouchLookTime: 1.16
   zoom: 7
   limitView: 1
   levelMin: {x: -70.35, y: -9}
