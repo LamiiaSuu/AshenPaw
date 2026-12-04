@@ -1972,13 +1972,42 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f69681bca416eb841b7ed2689196102a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  lightAttack:
-  - {fileID: 8300000, guid: 590640b4f5f85d24e98d37bc897d466a, type: 3}
+  windupVolume: 0.25
+  simpleWindup:
+  - {fileID: 8300000, guid: acfa7d31d1859db45b472ef62df3d956, type: 3}
+  whirlwindWindup:
+  - {fileID: 8300000, guid: 6b6bd0ca758c0b34c9ff86c2b4d46bde, type: 3}
+  lungeWindup:
+  - {fileID: 8300000, guid: d8dfb01fc17e0ef46aa765e5f2b1a02c, type: 3}
+  attackVolume: 0.25
+  swing:
+  - {fileID: 8300000, guid: c5ebae7b433be0e4a969603e79f7f368, type: 3}
+  - {fileID: 8300000, guid: c9408990f61a1434c856975d75c14f9e, type: 3}
+  whirlwindTurn: []
+  finisherSwing:
+  - {fileID: 8300000, guid: c5ebae7b433be0e4a969603e79f7f368, type: 3}
+  - {fileID: 8300000, guid: c9408990f61a1434c856975d75c14f9e, type: 3}
+  lungeStep:
+  - {fileID: 8300000, guid: 2003baeb336bd994385599e5c95b15d6, type: 3}
+  lungeStrike:
+  - {fileID: 8300000, guid: c5ebae7b433be0e4a969603e79f7f368, type: 3}
+  - {fileID: 8300000, guid: c9408990f61a1434c856975d75c14f9e, type: 3}
   biteDamage:
   - {fileID: 8300000, guid: b95a67104093ae845bd2b4dfb0f217e0, type: 3}
+  biteDamageVolume: 0.1875
   heavyBiteDamage:
   - {fileID: 8300000, guid: 15b4c6f30a8d31a4fbc79007c3ceedad, type: 3}
-  slashDamage: []
+  heavyBiteDamageVolume: 0.1875
+  deathSounds:
+  - {fileID: 8300000, guid: 865ee8db71dc2f74d83ee2c045d899ac, type: 3}
+  deathVolume: 0.09375
+  reviveSounds:
+  - {fileID: 8300000, guid: fabe00b7d60df8945aab4ac6d6ee2c71, type: 3}
+  reviveVolume: 0.065625
+  footsteps:
+  - {fileID: 8300000, guid: b14de80676e982644928574d865f9068, type: 3}
+  - {fileID: 8300000, guid: 5def8d9f4c896df479a54772130354e2, type: 3}
+  footstepsVolume: 0.025
   volume: 1
   pitchVariation: 0.08
 --- !u!82 &363913170
@@ -3319,8 +3348,24 @@ PrefabInstance:
       value: TestEnemy
       objectReference: {fileID: 0}
     - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
+      propertyPath: RespawnDelay
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
       propertyPath: terrainLayers.m_Bits
       value: 55
+      objectReference: {fileID: 0}
+    - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
+      propertyPath: SkeletonDeathDuration
+      value: 1.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
+      propertyPath: 'walkStepFrames.Array.data[0]'
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
+      propertyPath: 'walkStepFrames.Array.data[1]'
+      value: 9
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

@@ -1,9 +1,15 @@
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Resources;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace AshenPaw
 {
+    public enum AttackCue
+    {
+        SimpleWindup, WhirlwindWindup, LungeWindup, Swing, WhirlwindTurn, FinisherSwing, LungeStep, LungeStrike
+    }
     [RequireComponent(typeof(Rigidbody2D), typeof(CapsuleCollider2D))]
     public sealed class TestEnemy : MonoBehaviour
     {
@@ -12,6 +18,9 @@ namespace AshenPaw
             Idle, Chase, Windup, Attack, SecondWindup, SecondAttack, ThirdWindup, ThirdAttack,
             LungeWindup, LungeStep, LungeAttack, Recover, Hurt, Dead, Breaking, Reviving, Parried
         }
+
+
+
         [SerializeField, InspectorName("Hitbox anzeigen")] private bool showHitbox = true;
         [SerializeField] private bool dummyMode = true;
         [SerializeField] private bool allowModeSwitch = true;
@@ -59,7 +68,7 @@ namespace AshenPaw
         internal int TrainingLevel { get; private set; } = 1;
         private int Defeats => TrainingLevel - 1;
         private const float RespawnDelay = 3f;
-        private const float SkeletonDeathDuration = 1.3f;
+        private const float SkeletonDeathDuration = 2.3f;
         private const int LevelsBetweenSkeletons = 2;
         private const float CourtyardMoveMultiplier = 1.2f;
         private const float LungeReach = 0.65f;
@@ -84,7 +93,14 @@ namespace AshenPaw
         public bool IsDead => state == State.Dead || state == State.Reviving;
 
         public event System.Action<bool> DamageTaken;
+        public event System.Action<AttackCue> AttackCueStarted;
+        public event System.Action Death;
+        public event System.Action Revive;
+        public event System.Action Footstep;
+        [SerializeField] private int[] walkStepFrames = { 3, 9 };
 
+
+        private int lastWalkFrame = -1;
         private Rigidbody2D body;
         private CapsuleCollider2D capsule;
         private PhysicsScene2D physics;
@@ -254,6 +270,7 @@ namespace AshenPaw
                 {
                     if (LevelsUp || body.position.y < -10f) body.position = spawnPosition;
                     ChangeState(State.Reviving);
+                    Revive?.Invoke();
                 }
                 return;
             }
@@ -568,16 +585,16 @@ namespace AshenPaw
             return true;
         }
 
-        public bool TakeDamage(int damage, Vector2 direction, bool heavy, bool heavyHitSound = false)
-            => ApplyDamage(damage, heavy && !IsParried, "ENEMY HIT", heavyHitSound);
+        public bool TakeDamage(int damage, Vector2 direction, bool heavy, bool heavyHit = false)
+            => ApplyDamage(damage, heavy && !IsParried, "ENEMY HIT", heavyHit);
 
-        private bool ApplyDamage(int damage, bool heavy, string outcome, bool heavyHitSound)
+        private bool ApplyDamage(int damage, bool heavy, string outcome, bool heavyHit)
         {
             if (damage <= 0 || state == State.Dead || state == State.Reviving || state == State.Breaking) return false;
             int actualDamage = Mathf.Min(Health, damage);
             Health = Mathf.Max(0, Health - damage);
             flashTime = 0.12f;
-            DamageTaken?.Invoke(heavyHitSound);
+            DamageTaken?.Invoke(heavyHit);
             if (Health == 0)
             {
                 if (dummyMode) ChangeState(State.Breaking);
@@ -587,6 +604,7 @@ namespace AshenPaw
                     int reward = ashReward > 0 ? (int)System.Math.Min(int.MaxValue, (long)ashReward + 5L * Defeats) : 0;
                     target?.AshWallet?.GatherFrom(body.position + Vector2.up * (0.27f * Size), reward, SkeletonDeathDuration);
                     Die();
+                    Death?.Invoke();
                 }
             }
             else if (dummyMode || heavy || state == State.Idle || state == State.Chase || state == State.Hurt)
@@ -721,6 +739,33 @@ namespace AshenPaw
             hitAttempted = false;
             if (next is State.SecondWindup or State.ThirdWindup)
                 facing = -facing;
+
+            switch (next)
+            {
+                case State.Windup:
+                    AttackCueStarted?.Invoke(IsWhirlwind ? AttackCue.WhirlwindWindup : AttackCue.SimpleWindup);
+                    break;
+                case State.LungeWindup:
+                    AttackCueStarted?.Invoke(AttackCue.LungeWindup);
+                    break;
+                case State.Attack:
+                case State.SecondAttack:
+                    AttackCueStarted?.Invoke(AttackCue.Swing);
+                    break;
+                case State.SecondWindup:
+                case State.ThirdWindup:
+                    AttackCueStarted?.Invoke(AttackCue.WhirlwindTurn);
+                    break;
+                case State.ThirdAttack:
+                    AttackCueStarted?.Invoke(AttackCue.FinisherSwing);
+                    break;
+                case State.LungeStep:
+                    AttackCueStarted?.Invoke(AttackCue.LungeStep);
+                    break;
+                case State.LungeAttack:
+                    AttackCueStarted?.Invoke(AttackCue.LungeStrike);
+                    break;
+            }
         }
 
         public Bounds AttackHitbox
@@ -789,6 +834,10 @@ namespace AshenPaw
                     index = frameStart + (loop ? index % count : Mathf.Min(index, count - 1));
                     if (state == State.Reviving) index = frames.Length - 1 - index;
                     spriteRenderer.sprite = frames[index];
+
+                    int walkFrame = state == State.Chase ? index : -1;
+                    if (walkFrame >= 0 && walkFrame != lastWalkFrame && System.Array.IndexOf(walkStepFrames, walkFrame) >= 0) Footstep?.Invoke();
+                    lastWalkFrame = walkFrame;
                 }
                 Color color = Color.Lerp(Color.white, new Color(4f, 3.6f, 3.6f, 1f), Mathf.Clamp01(flashTime / 0.12f));
                 if (IsParried && criticalOwner == null)
