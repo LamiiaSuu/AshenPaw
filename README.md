@@ -31,6 +31,7 @@ Im Mittelpunkt stehen präzises Movement, Nahkampf und Bosskämpfe. Geplant ist 
 | Dummy / Skelett wechseln | G | Nicht belegt |
 | Waves links zurücksetzen | R im linken Kampfbereich | Nicht belegt |
 | Debug-Modus ein- / ausblenden | H | Nicht belegt |
+| Am Grabstein rasten | F | X |
 | Pausenmenü | Esc | Start / Menü-Taste |
 
 Rundumangriff und Luft-Rechtsklick sind jeweils einmal pro Sprung möglich. Im Debug-Modus siehst du Werte, Gegner-HP und Hitboxen. Dort kannst du auch Max HP und Max Stamina einstellen, Unverwundbarkeit, Unsichtbarkeit für Gegner und Unlimited Stamina einschalten oder zum Startpunkt zurück.
@@ -58,6 +59,7 @@ Pfeile zeigen die Reihenfolge. Die meisten Inputs können gebuffered werden.
 | Bereich | Fonts |
 | --- | --- |
 | Menüs | Gelasio Regular |
+| Grave Stone Menu | Pirata One für Optionen, Gelasio Regular für Kosten |
 | HUD | Source Sans 3 Semibold |
 | Debug | Source Code Pro Regular |
 | Schadenszahlen | Gelasio Bold |

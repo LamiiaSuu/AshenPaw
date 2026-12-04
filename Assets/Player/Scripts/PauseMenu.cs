@@ -40,7 +40,7 @@ namespace AshenPaw
         private static int resumeFrame = -1;
 
         internal static bool IsPaused => owner != null;
-        internal static bool BlocksGameplayInput => IsPaused || Time.frameCount == resumeFrame;
+        internal static bool BlocksGameplayInput => IsPaused || Time.frameCount == resumeFrame || TestStage.Gravestone.BlocksGameplayInput;
 
         [SerializeField] private AudioClip selectionSound;
         [SerializeField, Range(0f, 1f)] private float selectionVolume = 0.12f;
@@ -65,6 +65,7 @@ namespace AshenPaw
 
         private void Update()
         {
+            if (TestStage.Gravestone.BlocksGameplayInput) return;
             var keys = Keyboard.current;
             var pad = Gamepad.current;
             bool toggle = keys?.escapeKey.wasPressedThisFrame == true || pad?.startButton.wasPressedThisFrame == true;

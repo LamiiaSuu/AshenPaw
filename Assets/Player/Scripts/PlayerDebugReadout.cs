@@ -22,7 +22,9 @@ namespace AshenPaw
         private string lastMove = "-", lastAdvantage = "-";
         private float lastStartup, lastActive, lastRecovery;
         private const float CombatPanelHeight = 456f;
-        private Rect CombatPanel => new Rect(Screen.width / UiScale - 434f, Screen.height / UiScale - CombatPanelHeight - 16f, 418f, CombatPanelHeight);
+        private Rect CombatPanel => new Rect(Screen.width / UiScale - 434f,
+            (Screen.height - (PlayerAsh.HudBottomOffset + 20f) * PlayerAsh.HudScale) / UiScale - CombatPanelHeight,
+            418f, CombatPanelHeight);
         private GUISkin debugSkin;
         private GUIStyle numberStyle, captionStyle, outcomeStyle;
         private GUIStyle titleStyle, valueStyle, noteStyle;

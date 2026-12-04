@@ -598,6 +598,7 @@ MonoBehaviour:
   enemyName: {fileID: 8707507544493119753}
   effectSprite: {fileID: 7482667652216324306, guid: a4e1749621430d04ba58964af8e2adcc, type: 3}
   effectMaterial: {fileID: 2100000, guid: e58fdff675357f44a89c9c56db875c58, type: 2}
+  ashReward: 40
 --- !u!1 &7948418681426255225
 GameObject:
   m_ObjectHideFlags: 0

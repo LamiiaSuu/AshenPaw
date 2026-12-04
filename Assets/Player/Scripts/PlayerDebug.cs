@@ -100,6 +100,8 @@ namespace AshenPaw
             UnlimitedStamina = unlimitedStamina;
             GUILayout.Space(8);
             if (GUILayout.Button("Return to spawn")) movement.Respawn();
+            if (GUILayout.Button("+100 Ash") && health != null && !health.IsDead)
+                health.AshWallet?.GatherFrom((Vector2)transform.position + Vector2.up * 0.65f, 100, 0f, burst: true);
             GUILayout.Space(8); GUILayout.Label("Enemies", titleStyle);
             foreach (var enemy in enemies) if (enemy != null) GUILayout.Label(enemy.DebugInfo);
             DrawExtra?.Invoke();

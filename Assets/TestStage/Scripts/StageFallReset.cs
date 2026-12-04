@@ -5,10 +5,8 @@ namespace AshenPaw.TestStage
     /// <summary>Handles test-stage falls using a spawn reset or the normal player death sequence.</summary>
     public sealed class StageFallReset : MonoBehaviour
     {
-        [SerializeField] private Transform spawnPoint;
         [SerializeField] private bool lethal;
 
-        public void SetSpawn(Transform spawn) => spawnPoint = spawn;
         public void SetLethal() => lethal = true;
 
         private void OnTriggerEnter2D(Collider2D other)
@@ -26,11 +24,7 @@ namespace AshenPaw.TestStage
                     return;
                 }
             }
-            if (spawnPoint == null) return;
-            body.GetComponent<AshenPaw.PlayerMovement>()?.Respawn();
-            body.position = spawnPoint.position;
-            body.linearVelocity = Vector2.zero;
-            body.angularVelocity = 0f;
+            if (body.TryGetComponent(out PlayerMovement movement)) movement.Respawn();
         }
     }
 }

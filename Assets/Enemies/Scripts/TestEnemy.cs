@@ -52,7 +52,7 @@ namespace AshenPaw
         [SerializeField] private Material effectMaterial;
 
         public bool DummyMode => dummyMode;
-        [SerializeField, Min(0)] private int ashReward = 25;
+        [SerializeField, Min(0)] private int ashReward = 40;
         public int Health { get; private set; }
         public int MaxHealth => dummyMode ? 500 : 100 + Defeats * (25 + 5 * (Defeats - 1));
         internal bool LevelsUp => trainingGround != null && !dummyMode;
@@ -202,6 +202,11 @@ namespace AshenPaw
 
         private void FixedUpdate()
         {
+            if (TestStage.Gravestone.RestingPlayer != null)
+            {
+                body.linearVelocity = Vector2.zero;
+                return;
+            }
             float dt = Time.fixedDeltaTime;
             Tick(dt);
             ApplyWaveSpacing();

@@ -41,6 +41,8 @@ namespace AshenPaw
         private const float AshInfusionDuration = 0.78f;
         private float ashInfusionStarted = float.NegativeInfinity;
         private bool ashInfusionVisible;
+        private float ashInfusionLength = AshInfusionDuration;
+        private float nextCorruptionEmber;
         [SerializeField] private AnimationClip parryStance;
         [SerializeField] private AnimationClip criticalBite;
         [SerializeField] private AnimationClip deathAnimation;
@@ -318,20 +320,38 @@ namespace AshenPaw
         internal void PlayAshInfusion()
         {
             if (Time.time - ashInfusionStarted > AshInfusionDuration * 0.65f)
-                ashInfusionStarted = Time.time;
+                PlayLevelUpInfusion(AshInfusionDuration);
+        }
+
+        internal void PlayLevelUpInfusion(float duration)
+        {
+            ashInfusionStarted = Time.time;
+            ashInfusionLength = duration;
+            nextCorruptionEmber = Time.time;
         }
 
         private void UpdateAshInfusion()
         {
             float elapsed = Time.time - ashInfusionStarted;
-            bool active = elapsed < AshInfusionDuration && (health == null || !health.IsDead);
+            bool active = elapsed < ashInfusionLength && (health == null || !health.IsDead);
             if (!active && !ashInfusionVisible) return;
 
             bodyProperties ??= new MaterialPropertyBlock();
             bodySprite.GetPropertyBlock(bodyProperties);
             float heat = active ? Mathf.SmoothStep(0f, 1f, elapsed / 0.12f) *
-                (1f - Mathf.SmoothStep(0f, 1f, (elapsed - 0.17f) / (AshInfusionDuration - 0.17f))) : 0f;
-            bodyProperties.SetVector(AshInfusion, new Vector4(heat, active ? elapsed / AshInfusionDuration : 0f, 0f, 0f));
+                (1f - Mathf.SmoothStep(0f, 1f, (elapsed - 0.17f) / (ashInfusionLength - 0.17f))) : 0f;
+            bool corruption = ashInfusionLength > AshInfusionDuration;
+            bodyProperties.SetVector(AshInfusion, new Vector4(heat, active ? elapsed / ashInfusionLength : 0f, corruption ? 1f : 0f, 0f));
+            if (corruption && heat > 0.2f && Time.time >= nextCorruptionEmber)
+            {
+                nextCorruptionEmber = Time.time + Random.Range(0.045f, 0.10f);
+                Bounds fur = bodySprite.bounds;
+                Vector2 origin = (Vector2)fur.center + new Vector2(Random.Range(-0.65f, 0.65f) * fur.extents.x,
+                    Random.Range(-0.25f, 0.70f) * fur.extents.y);
+                Color ember = Random.value < 0.3f ? new Color32(198, 104, 255, 255) : new Color32(100, 48, 146, 230);
+                EmitCurrencyAsh(origin, new Vector2(Random.Range(-0.75f, 0.75f), Random.Range(0.45f, 1.25f)),
+                    ember, Random.Range(0.035f, 0.065f), Random.Range(0.48f, 0.85f));
+            }
             bodySprite.SetPropertyBlock(bodyProperties);
             ashInfusionVisible = active;
         }
@@ -475,6 +495,18 @@ namespace AshenPaw
         {
             if (visuals == null) return;
             bool animated = animator != null && animator.runtimeAnimatorController != null;
+            if (movement.IsResting && TestStage.Gravestone.RestPose is Sprite pose && bodySprite != null)
+            {
+                visuals.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                visuals.localScale = new Vector3(originalScale.x * movement.Facing, originalScale.y, originalScale.z);
+                bodySprite.sprite = pose;
+                float travelDissolve = TestStage.Gravestone.TravelDissolve;
+                if (travelDissolve > 0f || bodyProperties != null && bodyProperties.GetFloat(AshDissolve) > 0f)
+                    SetAshDissolve(travelDissolve);
+                UpdateAshInfusion();
+                TestStage.Gravestone.SampleStandPose(animator != null ? animator.gameObject : visuals.gameObject);
+                return;
+            }
             if (health != null && health.IsDead && deathAnimation != null)
             {
                 float height = feetPivot ? 0f : movement.CurrentHeight * 0.5f;

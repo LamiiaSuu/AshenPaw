@@ -47,7 +47,15 @@ Shader "Ashen Paw/Wolf Sprite"
                 half high = max(pixel.r, max(pixel.g, pixel.b));
                 clip(max(_WhiteCutoff - low, high - low - 0.12));
                 fixed4 color = pixel * input.color;
-                if (_AshInfusion.x > 0 && pixel.a > 0)
+                if (_AshInfusion.z > 0 && _AshInfusion.x > 0 && pixel.a > 0)
+                {
+                    half corruption = _AshInfusion.x;
+                    half eye = smoothstep(0.10, 0.28, min(pixel.r, pixel.g) - pixel.b);
+                    half3 darkFur = color.rgb * half3(0.19, 0.15, 0.24);
+                    color.rgb = lerp(color.rgb, darkFur, corruption);
+                    color.rgb = lerp(color.rgb, half3(0.84, 0.40, 1.0), eye * corruption);
+                }
+                else if (_AshInfusion.x > 0 && pixel.a > 0)
                 {
                     half fur = smoothstep(0.13, 0.64, high);
                     half sweepPosition = lerp(-0.84, 0.82, saturate(_AshInfusion.y * 1.5));

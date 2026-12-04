@@ -29,7 +29,54 @@ namespace AshenPaw
         private float trailWaitUntil;
         private RawImage staminaTrail;
         private float staminaTrailWaitUntil, shownStaminaMax = -1f;
+        private RawImage upgradeFill;
+        private float upgradeStartedAt, initialFillWidth, initialMeterWidth;
+        private Color initialFillColor;
         public RectTransform AbilityIcons => abilityIcons;
+
+        internal void AnimateUpgrade(LevelUpCard card)
+        {
+            upgradeFill = card == LevelUpCard.Health ? healthFillImage : staminaFillImage;
+            var meter = card == LevelUpCard.Health ? healthMeter : staminaMeter;
+            initialFillWidth = upgradeFill.rectTransform.rect.width;
+            initialMeterWidth = meter.rect.width;
+            initialFillColor = upgradeFill.color;
+            upgradeStartedAt = Time.unscaledTime;
+        }
+
+        internal bool TryGetUpgradeBar(out Rect screenRect)
+        {
+            screenRect = default;
+            if (upgradeFill == null) return false;
+            RectTransform fill = upgradeFill.rectTransform;
+            Vector2 addedStart = new Vector2(Mathf.Min(fill.rect.xMin + initialFillWidth, fill.rect.xMax), fill.rect.yMin);
+            Vector2 min = RectTransformUtility.WorldToScreenPoint(null, fill.TransformPoint(addedStart));
+            Vector2 max = RectTransformUtility.WorldToScreenPoint(null, fill.TransformPoint(fill.rect.max));
+            screenRect = Rect.MinMaxRect(min.x, Screen.height - max.y, max.x, Screen.height - min.y);
+            return true;
+        }
+
+        private void UpdateUpgrade()
+        {
+            if (upgradeFill == null) return;
+            bool upgradingHealth = upgradeFill == healthFillImage;
+            var meter = upgradingHealth ? healthMeter : staminaMeter;
+            float age = Time.unscaledTime - upgradeStartedAt;
+            float progress = Mathf.SmoothStep(0f, 1f, (age - 1.10f) / 2.10f);
+            float maxWidth = upgradingHealth ? healthFramePadding + health.MaxHealth * healthUnitsPerPoint
+                : staminaFramePadding + health.MaxStamina * staminaUnitsPerPoint;
+            float fillWidth = upgradingHealth ? health.Health * healthUnitsPerPoint : health.Stamina * staminaUnitsPerPoint;
+            float width = Mathf.Lerp(initialFillWidth, fillWidth, progress);
+            SetWidth(meter, Mathf.Lerp(initialMeterWidth, maxWidth, progress));
+            SetWidth(upgradeFill.rectTransform, width);
+            SetWidth(upgradingHealth ? damageTrail : staminaTrail.rectTransform, width);
+            UpdateFillTexture(upgradeFill, upgradingHealth ? healthTileWidth : staminaTileWidth,
+                upgradingHealth ? 4f : 2.5f, Time.time);
+            float glow = Mathf.SmoothStep(0f, 1f, (age - 1.10f) / 0.45f)
+                * (1f - Mathf.SmoothStep(0f, 1f, (age - 2.65f) / 0.85f));
+            upgradeFill.color = Color.Lerp(initialFillColor, new Color(1f, 0.78f, 0.49f, initialFillColor.a), glow);
+            if (age >= 3.5f) upgradeFill = null;
+        }
 
         private void OnEnable()
         {
@@ -113,6 +160,7 @@ namespace AshenPaw
 
             UpdateFillTexture(healthFillImage, healthTileWidth, 4f, Time.time);
             UpdateStamina();
+            UpdateUpgrade();
         }
 
         private void UpdateHealth()

@@ -1,3 +1,4 @@
+using AshenPaw.TestStage;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -31,6 +32,8 @@ namespace AshenPaw
         private PlayerHealth targetHealth;
         private float criticalFocusBlend;
         private Vector2 criticalFocusPoint;
+        private float restFocusBlend;
+        private Vector2 restFocusPoint;
         private Vector3 velocity;
         private float lookOffset;
         private float lookVelocity;
@@ -65,7 +68,7 @@ namespace AshenPaw
             velocity = Vector3.zero;
             lookOffset = pendingLook = lookHeldFor = stickLookX = stickLookVelocity = 0f;
             lookVelocity = 0f;
-            criticalFocusBlend = 0f;
+            criticalFocusBlend = restFocusBlend = 0f;
         }
 
         public static void Hit(bool hurt, bool heavy = false)
@@ -147,6 +150,13 @@ namespace AshenPaw
                 target.TryGetComponent(out targetHealth);
             }
 
+            bool resting = Gravestone.RestingPlayer == target;
+            bool restCovered = Gravestone.TryGetCameraFocus(target, out Vector2 restPoint);
+            bool frameRest = restCovered && restFocusBlend < 1f;
+            float restZoom = zoom * 0.92f;
+            if (restCovered) restFocusPoint = restPoint + Vector2.up * (restZoom * 0.38f + 0.5f);
+            restFocusBlend = restCovered ? 1f : restFocusBlend * Mathf.Exp(-4.5f * Time.deltaTime);
+
             Vector3 targetPosition = !tracking && targetBody != null ? (Vector3)targetBody.position : target.transform.position;
             if (target.IsGrounded)
                 airFramingTime = airFramingOffset = airFramingVelocity = 0f;
@@ -172,7 +182,7 @@ namespace AshenPaw
                 lookVelocity = pendingLook = lookHeldFor = stickLookVelocity = 0f;
             else
             {
-                Vector2 stick = Gamepad.current?.rightStick.ReadValue() ?? Vector2.zero;
+                Vector2 stick = resting ? Vector2.zero : Gamepad.current?.rightStick.ReadValue() ?? Vector2.zero;
                 stick = stick.sqrMagnitude > 0.01f ? Vector2.ClampMagnitude(stick, 1f) : Vector2.zero;
                 bool stickPanning = stick != Vector2.zero;
                 float horizontalSpeed = targetBody != null ? targetBody.linearVelocity.x : 0f;
@@ -187,7 +197,7 @@ namespace AshenPaw
                 float desiredLead = Mathf.Clamp(horizontalSpeed * predictionTime, -2f, 2f) * leadBlend;
                 float leadResponse = stickPanning ? 10f : target.IsWallJumping ? 1.8f : 3.2f;
                 movementLookAhead = Mathf.Lerp(movementLookAhead, desiredLead, 1f - Mathf.Exp(-leadResponse * Time.deltaTime));
-                float requestedLook = stickPanning ? 0f : GetLookOffset();
+                float requestedLook = resting || stickPanning ? 0f : GetLookOffset();
                 if (requestedLook != pendingLook || requestedLook == 0f)
                 {
                     pendingLook = requestedLook;
@@ -209,9 +219,12 @@ namespace AshenPaw
             desired.x += movementLookAhead * (1f - criticalFocusBlend);
             float minViewY = levelMin.y + Mathf.Min(0f, lookOffset);
             float maxViewY = levelMax.y + Mathf.Max(0f, lookOffset);
+            desired = Vector2.Lerp(desired, restFocusPoint, restFocusBlend);
             desired.z = transform.position.z;
             float desiredZoom = Mathf.Lerp(zoom, zoom * 0.60f, criticalFocusBlend);
-            view.orthographicSize = Mathf.Lerp(view.orthographicSize, desiredZoom, 1f - Mathf.Exp(-10f * Time.deltaTime));
+            desiredZoom = Mathf.Lerp(desiredZoom, restZoom, restFocusBlend);
+            view.orthographicSize = frameRest ? desiredZoom
+                : Mathf.Lerp(view.orthographicSize, desiredZoom, 1f - Mathf.Exp(-10f * Time.deltaTime));
             if (limitView)
             {
                 float halfY = view.orthographicSize;
@@ -219,10 +232,10 @@ namespace AshenPaw
                 desired.x = Bound(desired.x, levelMin.x, levelMax.x, halfX);
                 desired.y = Bound(desired.y, levelMin.y, levelMax.y, halfY);
             }
-            desired.x += stickLookX * (1f - criticalFocusBlend);
-            desired.y += lookOffset * (1f - criticalFocusBlend);
+            desired.x += stickLookX * (1f - criticalFocusBlend) * (1f - restFocusBlend);
+            desired.y += lookOffset * (1f - criticalFocusBlend) * (1f - restFocusBlend);
             bool teleport = tracking && Vector2.Distance(transform.position, desired) > 18f;
-            if (!tracking || teleport || followDelay <= 0f)
+            if (!tracking || teleport || frameRest || followDelay <= 0f)
             {
                 followCatchUp = 0f;
                 transform.position = desired;

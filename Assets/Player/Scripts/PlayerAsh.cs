@@ -44,6 +44,8 @@ namespace AshenPaw
         private const float RemainsFormDuration = 1.15f;
         private float countTime, remainsDustTime, remainsFormTime;
 
+        internal const float HudBottomOffset = 112f;
+        internal static float HudScale => Mathf.Max(0.7f, Mathf.Min(Screen.width / 1920f, Screen.height / 1080f));
         public int Balance { get; private set; }
 
         private void Awake()
@@ -54,7 +56,7 @@ namespace AshenPaw
             body = GetComponent<Rigidbody2D>();
         }
 
-        internal void GatherFrom(Vector2 origin, int amount, float delay)
+        internal void GatherFrom(Vector2 origin, int amount, float delay, bool burst = false)
         {
             if (amount <= 0) return;
             if (health.IsDead)
@@ -63,7 +65,7 @@ namespace AshenPaw
                 return;
             }
 
-            QueueFlight(origin, amount, delay);
+            QueueFlight(origin, amount, delay, burst);
         }
 
         private void QueueFlight(Vector2 origin, int amount, float delay, bool burst = false)
@@ -97,19 +99,22 @@ namespace AshenPaw
 
         private void Update()
         {
-            if (PauseMenu.BlocksGameplayInput) return;
+            if (PauseMenu.IsPaused) return;
             float dt = Time.deltaTime;
-            UpdateRemains(dt);
-            if (!health.BlocksActions)
+            if (!PauseMenu.BlocksGameplayInput)
             {
-                UpdateFlights(dt);
-                if (lostAsh > 0 && remainsFormTime >= RemainsStartDelay + RemainsFormDuration &&
-                    ((Vector2)body.position - lostPosition).sqrMagnitude <= 0.9f * 0.9f)
+                UpdateRemains(dt);
+                if (!health.BlocksActions)
                 {
-                    Vector2 origin = remains != null ? (Vector2)remains.transform.position : lostPosition + Vector2.up * 0.54f;
-                    QueueFlight(origin, lostAsh, 0f, burst: true);
-                    lostAsh = 0;
-                    if (remains != null) remains.enabled = false;
+                    UpdateFlights(dt);
+                    if (lostAsh > 0 && remainsFormTime >= RemainsStartDelay + RemainsFormDuration &&
+                        ((Vector2)body.position - lostPosition).sqrMagnitude <= 0.9f * 0.9f)
+                    {
+                        Vector2 origin = remains != null ? (Vector2)remains.transform.position : lostPosition + Vector2.up * 0.54f;
+                        QueueFlight(origin, lostAsh, 0f, burst: true);
+                        lostAsh = 0;
+                        if (remains != null) remains.enabled = false;
+                    }
                 }
             }
 
@@ -195,6 +200,15 @@ namespace AshenPaw
                 if (!pending) flights.RemoveAt(i);
             }
             visuals?.SetCurrencyFlights(flightParticles, visibleCount);
+        }
+
+        internal bool TrySpend(int amount)
+        {
+            if (amount <= 0 || amount > Balance) return false;
+            Balance -= amount;
+            countFrom = shownAsh;
+            countTime = 0.28f;
+            return true;
         }
 
         private void Credit(int amount)
@@ -328,18 +342,16 @@ namespace AshenPaw
 
         private void OnGUI()
         {
-            if (Event.current.type != EventType.Repaint || health.IsDead || PauseMenu.BlocksGameplayInput) return;
+            if (Event.current.type != EventType.Repaint || health.IsDead || health.RespawnProgress < 1f) return;
             EnsureHud();
             var matrix = GUI.matrix;
             var color = GUI.color;
             var depth = GUI.depth;
-            GUI.depth = -5;
-            float scale = Mathf.Max(0.7f, Mathf.Min(Screen.width / 1920f, Screen.height / 1080f));
+            GUI.depth = -110;
+            float scale = HudScale;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
             float right = Screen.width / scale - 33f;
-            float y = PlayerDebug.ShowEnemyHealth
-                ? 116f * PlayerDebug.ScaleFor(Screen.width, Screen.height) / scale
-                : Screen.height / scale - 112f;
+            float y = Screen.height / scale - HudBottomOffset;
             totalText.text = shownAsh.ToString("N0");
             float width = Mathf.Max(124f, totalStyle.CalcSize(totalText).x + 18f);
             GUI.color = Color.white;

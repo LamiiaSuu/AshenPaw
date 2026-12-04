@@ -5,6 +5,7 @@ namespace AshenPaw
     internal static class UiTheme
     {
         internal static readonly Font MenuFont = Resources.Load<Font>("Fonts/Gelasio-Regular");
+        internal static readonly Font RestMenuFont = Resources.Load<Font>("Fonts/PirataOne-Regular");
         internal static readonly Font DamageFont = Resources.Load<Font>("Fonts/Gelasio-Bold");
         internal static readonly Font HudFont = Resources.Load<Font>("Fonts/SourceSans3-Semibold");
         internal static readonly Font DebugFont = Resources.Load<Font>("Fonts/SourceCodePro-Regular");

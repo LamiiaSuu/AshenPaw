@@ -205,6 +205,7 @@ namespace AshenPaw
 
         private void FixedUpdate()
         {
+            if (IsResting) return;
             float dt = Time.fixedDeltaTime;
             bool wasGrounded = IsGrounded;
             clock += dt;
@@ -499,6 +500,30 @@ namespace AshenPaw
             duckHeld = jumpHeld = jumpReleased = dodgeQueued = false;
             jumpQueued = float.NegativeInfinity;
             body.linearVelocity = new Vector2(0f, Mathf.Min(0f, body.linearVelocity.y));
+        }
+
+        internal bool HasCheckpoint { get; private set; }
+
+        internal void SetCheckpoint(Vector2 position, bool placePlayer = false)
+        {
+            spawnPosition = position;
+            HasCheckpoint = true;
+            if (placePlayer)
+                body.position = LastSafeGroundPosition = position;
+        }
+
+        internal bool IsResting => TestStage.Gravestone.RestingPlayer == this;
+
+        internal void StopForRest(int direction)
+        {
+            facing = direction;
+            move = 0f;
+            duckHeld = jumpHeld = jumpReleased = dodgeQueued = false;
+            jumpQueued = dodgeBufferUntil = float.NegativeInfinity;
+            groundRunTime = 0f;
+            combat?.CancelAttack();
+            SetHeight(false);
+            body.linearVelocity = Vector2.zero;
         }
 
         public void Respawn() => Respawn(finishedDeath: false);

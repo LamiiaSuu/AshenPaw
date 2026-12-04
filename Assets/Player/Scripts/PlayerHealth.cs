@@ -4,6 +4,8 @@ using UnityEngine.SceneManagement;
 
 namespace AshenPaw
 {
+    internal enum LevelUpCard { Health, Stamina, TwilightPrince }
+
     [RequireComponent(typeof(PlayerMovement))]
     public sealed class PlayerHealth : MonoBehaviour
     {
@@ -18,9 +20,13 @@ namespace AshenPaw
         [SerializeField, Min(0f)] private float stamina = 100f;
 
         internal PlayerAsh AshWallet { get; private set; }
+        internal int LevelUpCost => (int)System.Math.Min(int.MaxValue, 100d + levelUps * (75d + 25d * levelUps));
+        internal bool CanLevelUp => AshWallet != null && AshWallet.Balance >= LevelUpCost;
+        private int levelUps;
+
         public int Health { get; private set; }
         public bool IsDead => Health == 0;
-        internal bool BlocksActions => IsDead || revealRemaining > 0f;
+        internal bool BlocksActions => IsDead || revealRemaining > 0f || (movement != null && movement.IsResting);
         internal float DeathElapsed { get; private set; }
         public int MaxHealth => Mathf.Max(1, maxHealth);
         public int MaxStamina => Mathf.Max(1, maxStamina);
@@ -57,6 +63,7 @@ namespace AshenPaw
         public float HitFlashRemaining => Mathf.Max(0f, flashUntil - Time.time);
         private float rumbleUntil;
         private Gamepad rumblingPad;
+        internal PlayerVitalsHud VitalsHud => hud;
         private PlayerVitalsHud hud;
         private HitCameraShake cameraShake;
 
@@ -82,6 +89,24 @@ namespace AshenPaw
 
         public bool TakeDamage(int damage)
             => TakeDamage(damage, Vector2.right * -movement.Facing);
+
+        internal bool TryLevelUp(LevelUpCard card)
+        {
+            if (IsDead || AshWallet == null || !AshWallet.TrySpend(LevelUpCost)) return false;
+
+            levelUps++;
+            if (card == LevelUpCard.Health)
+            {
+                SetMaxHealth(MaxHealth + 20);
+                RefillHealth();
+            }
+            else if (card == LevelUpCard.Stamina)
+            {
+                SetMaxStamina(MaxStamina + 10);
+                RefillStamina();
+            }
+            return true;
+        }
 
         public void SetMaxHealth(int value)
         {
@@ -126,6 +151,12 @@ namespace AshenPaw
             deathImpactStarted = false;
             ashHeat = 0f;
             RefillStamina();
+        }
+
+        internal void ResetStageEnemies()
+        {
+            foreach (var enemy in FindObjectsByType<TestEnemy>(FindObjectsInactive.Include))
+                if (enemy.gameObject.scene == gameObject.scene) enemy.ResetAfterPlayerDeath();
         }
 
         internal void RefillHealth()
@@ -225,8 +256,7 @@ namespace AshenPaw
                 if (titleTime >= DeathTitleHold + TitleOutroDuration)
                 {
                     movement.RespawnAfterDeath();
-                    foreach (var enemy in FindObjectsByType<TestEnemy>(FindObjectsInactive.Include))
-                        if (enemy.gameObject.scene == gameObject.scene) enemy.ResetAfterPlayerDeath();
+                    ResetStageEnemies();
                     if (Camera.main != null && Camera.main.TryGetComponent(out CameraFeel camera))
                         camera.SnapAfterRespawn(movement);
                 }
