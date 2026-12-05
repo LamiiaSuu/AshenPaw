@@ -341,7 +341,8 @@ namespace AshenPaw
             {
                 if (!plannedAttackDistance.HasValue)
                 {
-                    lungeSelected = horizontalDistance >= 1.2f * Size && Random.value < 0.45f;
+                    float lungeChance = Mathf.Lerp(.24f, .52f, Mathf.InverseLerp(.85f, longRange, horizontalDistance / Size));
+                    lungeSelected = horizontalDistance >= .85f * Size && Random.value < lungeChance;
                     plannedAttackDistance = (lungeSelected ? longRange : attackRange) * Size;
                 }
                 if (horizontalDistance <= plannedAttackDistance.Value)
@@ -349,7 +350,7 @@ namespace AshenPaw
                     Stop();
                     attackLanded = false;
                     plannedAttackDistance = null;
-                    lungeSelected &= horizontalDistance >= 1.2f * Size;
+                    lungeSelected &= horizontalDistance >= .85f * Size;
                     followUpSelected = !lungeSelected && Random.value < followUpChance;
                     if (lungeSelected)
                         lungeEndX = body.position.x + facing * Mathf.Max(minimumLungeTravel, horizontalDistance - lungeStopDistance);
