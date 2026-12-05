@@ -107,7 +107,7 @@ namespace AshenPaw.TestStage
             checkpointKey = "AshenPaw.Checkpoint." + gameObject.scene.name;
             string saved = PlayerPrefs.GetString(checkpointKey);
             if (saved.Length == 0 ? startingPoint : saved == checkpointId)
-                player.SetCheckpoint(RestPoint, placePlayer: true);
+                player.SetCheckpoint(RestPoint);
         }
 
         private void Update()
