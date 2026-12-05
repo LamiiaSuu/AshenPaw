@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace AshenPaw
 {
-    [RequireComponent(typeof(TestEnemy), typeof(AudioSource))]
+    [RequireComponent(typeof(MaceSkeleton), typeof(AudioSource))]
     public sealed class TestEnemyAudio : MonoBehaviour
     {
         [Header("Attacks")]

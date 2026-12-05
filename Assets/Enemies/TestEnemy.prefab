@@ -491,9 +491,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 7173686843744589953}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ad8d4bfa90f50c74b8d467c6e870f2db, type: 3}
+  m_Script: {fileID: 11500000, guid: 70e28b68da8a4c1fb9aeab823c094082, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AshenPaw.TestEnemy
+  m_EditorClassIdentifier: Assembly-CSharp::AshenPaw.MaceSkeleton
   showHitbox: 1
   dummyMode: 1
   allowModeSwitch: 1
