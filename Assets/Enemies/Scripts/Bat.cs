@@ -4,6 +4,11 @@ namespace AshenPaw
 {
     public sealed class Bat : TestEnemy
     {
+        [SerializeField] private int attackDamage = 8;
+        [SerializeField, Min(1)] private int lungeDamage = 12;
+
+        protected override int AttackPower(bool heavy) => heavy ? lungeDamage : attackDamage;
+
         [SerializeField] private Sprite[] foldFrames = System.Array.Empty<Sprite>();
         [SerializeField] private Sprite[] dropFrames = System.Array.Empty<Sprite>();
         protected override string EnemyName => "Bat";

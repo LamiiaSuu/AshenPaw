@@ -36,14 +36,12 @@ namespace AshenPaw
         [SerializeField] protected float windupDuration = 0.7f;
         [SerializeField] protected float attackDuration = 0.22f;
         [SerializeField] protected float recoveryDuration = 0.65f;
-        [SerializeField] private int attackDamage = 15;
         [SerializeField] protected float secondAttackDuration = 0.18f;
         [SerializeField, Min(0f)] protected float lungeRange = 2.35f;
         [SerializeField, Min(0.02f)] protected float lungeWindupDuration = 0.76f;
         [SerializeField, Min(0.02f)] protected float lungeStepDuration = 0.36f;
         [SerializeField, Min(0f)] protected float lungeSpeed = 8.5f;
         [SerializeField, Min(0.02f)] protected float lungeAttackDuration = 0.20f;
-        [SerializeField, Min(1)] private int lungeDamage = 22;
         [SerializeField, Min(0f)] protected float lungeRecoveryDuration = 0.82f;
         [SerializeField, Min(0f)] protected float missRecoveryExtra = 0.30f;
         [SerializeField, Min(0f)] private float interruptRecoveryDuration = 0.44f;
@@ -229,6 +227,7 @@ namespace AshenPaw
         protected virtual float SwingPace(float progress) => Mathf.Lerp(1f, 0.55f, progress);
         protected virtual string EnemyName => "Skeleton";
         protected virtual bool RevivesAutomatically => true;
+        protected abstract int AttackPower(bool heavy);
         protected virtual Vector2 BodySize => new Vector2(0.8f, 1.5f);
         protected virtual float WallCheckHeight => 0.7f;
         protected virtual float SightHeight => 0.75f;
@@ -437,7 +436,7 @@ namespace AshenPaw
                 var combat = target.GetComponent<PlayerCombat>();
                 if (combat != null && combat.TryParry(this, direction)) break;
                 bool heavy = state == State.LungeAttack;
-                int damage = (heavy ? lungeDamage : attackDamage) + Defeats * (Defeats + 7) / 2;
+                int damage = AttackPower(heavy) + Defeats * (Defeats + 7) / 2;
                 if (target.TakeDamage(damage, direction, heavy)) attackLanded = true;
                 break;
             }

@@ -5,6 +5,11 @@ namespace AshenPaw
 {
     public sealed class Rat : TestEnemy
     {
+        [SerializeField] private int attackDamage = 3;
+        [SerializeField, Min(1)] private int lungeDamage = 5;
+
+        protected override int AttackPower(bool heavy) => heavy ? lungeDamage : attackDamage;
+
         private static readonly List<Rat> activeRats = new List<Rat>();
         private CapsuleCollider2D ratCollider;
         private float nextTacticAt, flankUntil;
