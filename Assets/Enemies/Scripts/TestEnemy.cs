@@ -617,7 +617,7 @@ namespace AshenPaw
         protected void ChangeState(State next)
         {
             if (state == next && stateTime > 0f && (next == State.Idle || next == State.Chase)) return;
-            if (next is State.Hurt or State.Dead) plannedAttackDistance = null;
+            if (next is State.Hurt or State.Dead or State.Windup or State.ThirdWindup) plannedAttackDistance = null;
             state = next;
             stateTime = 0f;
             hitAttempted = false;
