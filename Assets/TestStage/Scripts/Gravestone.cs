@@ -1,5 +1,7 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Random = UnityEngine.Random;
 
 namespace AshenPaw.TestStage
 {
@@ -12,6 +14,8 @@ namespace AshenPaw.TestStage
         [SerializeField] private AudioClip ashWhoosh;
         [SerializeField] private AudioClip levelUpFire;
         [SerializeField] private string checkpointId;
+        [SerializeField] private string locationName = "Plateau of Ash";
+        [SerializeField] private float restOffsetX = 1.45f;
         [SerializeField] private bool startingPoint;
 
         private static readonly Color32 Ember = new(255, 126, 35, 255);
@@ -52,6 +56,8 @@ namespace AshenPaw.TestStage
         private const float AshFadeTime = 1.42f;
         private const float MenuReadyTime = 1.54f;
         private bool pathsOpen, travelArrived;
+        private Gravestone[] paths = Array.Empty<Gravestone>();
+        private Gravestone travelDestination;
         private float travelStartedAt = -1f;
         private const float TravelCoveredAt = 2.95f;
         private const float TravelRevealAt = 3.10f;
@@ -73,7 +79,7 @@ namespace AshenPaw.TestStage
         private const float CardBurnTime = 1.95f;
         private const float CardEntryFade = 0.32f;
         private float burnStartedAt = -1f;
-        private Vector2 RestPoint => (Vector2)transform.position + Vector2.right * 1.45f;
+        private Vector2 RestPoint => (Vector2)transform.position + Vector2.right * restOffsetX;
         private const float ConfirmDuration = 0.18f;
         private const float DisperseDuration = 0.64f;
         private readonly GUIContent optionContent = new();
@@ -131,16 +137,32 @@ namespace AshenPaw.TestStage
 
         private void Rest()
         {
+            PrepareRest();
+            if (restAudio != null && ashWhoosh != null) restAudio.PlayOneShot(ashWhoosh, 0.36f);
+            player.StopForRest(-1);
+            for (int i = 0; i < 18; i++) EmitAsh(true);
+        }
+
+        private void PrepareRest()
+        {
             owner = this;
             restApplied = pathsOpen = travelArrived = false;
+            travelDestination = null;
             travelStartedAt = -1f;
             selection = 0;
             restStartedAt = Time.unscaledTime;
             confirmedAt = standStartedAt = cardsOpenedAt = deniedAt = burnStartedAt = -1f;
-            if (restAudio != null && ashWhoosh != null) restAudio.PlayOneShot(ashWhoosh, 0.36f);
             stickHeld = Mathf.Abs(Gamepad.current?.leftStick.y.ReadValue() ?? 0f) >= 0.5f;
-            player.StopForRest(-1);
-            for (int i = 0; i < 18; i++) EmitAsh(true);
+        }
+
+        private void OpenPaths()
+        {
+            paths = Array.FindAll(FindObjectsByType<Gravestone>(), stone =>
+                stone != this && stone.isActiveAndEnabled && stone.gameObject.scene == gameObject.scene
+                && stone.player == player && !string.IsNullOrEmpty(stone.checkpointId));
+            Array.Sort(paths, (a, b) => string.CompareOrdinal(a.locationName, b.locationName));
+            selection = 0;
+            pathsOpen = true;
         }
 
         private void ApplyRest()
@@ -173,8 +195,15 @@ namespace AshenPaw.TestStage
                 float travelAge = Time.unscaledTime - travelStartedAt;
                 if (!travelArrived && travelAge >= TravelCoveredAt)
                 {
-                    player.SetCheckpoint(RestPoint, placePlayer: true);
-                    travelArrived = true;
+                    var destination = travelDestination;
+                    float started = travelStartedAt;
+                    travelStartedAt = -1f;
+                    destination.PrepareRest();
+                    destination.restStartedAt = restStartedAt;
+                    destination.travelStartedAt = started;
+                    destination.travelArrived = true;
+                    destination.ApplyRest();
+                    return;
                 }
                 if (travelAge >= TravelDuration)
                 {
@@ -243,7 +272,11 @@ namespace AshenPaw.TestStage
                     || pad?.dpad.down.wasPressedThisFrame == true;
             previous |= stickStep && axis < 0f;
             next |= stickStep && axis > 0f;
-            if (pathsOpen && previous != next) selection = 3 - selection;
+            if (pathsOpen && previous != next)
+            {
+                int count = paths.Length + 1;
+                selection = (selection + (previous ? -1 : 1) + count) % count;
+            }
             else if ((!CardsOpen || CardsReady) && previous != next)
             {
                 int count = CardsOpen ? Cards.Length : 3;
@@ -288,16 +321,17 @@ namespace AshenPaw.TestStage
             else if (pathsOpen)
             {
                 pathsOpen = false;
-                if (selection == 1)
+                if (selection == paths.Length)
                 {
                     selection = 2;
                     return;
                 }
+                travelDestination = paths[selection];
                 travelArrived = false;
                 travelStartedAt = Time.unscaledTime;
                 if (restAudio != null && ashWhoosh != null) restAudio.PlayOneShot(ashWhoosh, 0.42f);
             }
-            else if (selection == 2) pathsOpen = true;
+            else if (selection == 2) OpenPaths();
             else if (selection == 1) BeginStand();
             else if (health.CanLevelUp)
             {
@@ -413,16 +447,13 @@ namespace AshenPaw.TestStage
                 bool acceptsInput = age >= MenuReadyTime && exitAge < 0f && confirmedAt < 0f;
                 if (pathsOpen)
                 {
-                    if (Option(0f, "Plateau of Ash", 2, formAge, exitAge, acceptsInput))
+                    for (int i = 0; i < paths.Length; i++)
                     {
-                        selection = 2;
-                        Confirm();
+                        if (Option(62f * i, paths[i].locationName, i, formAge, exitAge, acceptsInput && confirmedAt < 0f))
+                            Confirm();
                     }
-                    if (Option(62f, "Cancel", 1, formAge, exitAge, acceptsInput && confirmedAt < 0f))
-                    {
-                        selection = 1;
+                    if (Option(62f * paths.Length, "Cancel", paths.Length, formAge, exitAge, acceptsInput && confirmedAt < 0f))
                         Confirm();
-                    }
                 }
                 else
                 {
