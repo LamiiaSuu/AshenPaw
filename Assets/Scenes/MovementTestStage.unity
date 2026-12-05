@@ -17398,6 +17398,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1489176849}
+  - component: {fileID: 1489176850}
   m_Layer: 0
   m_Name: Enemy Testing
   m_TagString: Untagged
@@ -17434,6 +17435,19 @@ Transform:
   - {fileID: 2123686103}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1489176850
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1489176848}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51667bd9dfd24fc4b1f265d6239895bb, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::AshenPaw.TestStage.EnemyPractice
+  respawnDelay: 2
 --- !u!1 &1505082815
 GameObject:
   m_ObjectHideFlags: 0

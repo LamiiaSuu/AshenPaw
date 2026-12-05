@@ -88,6 +88,7 @@ namespace AshenPaw
 
 
         private int lastWalkFrame = -1;
+        private TestStage.EnemyPractice practice;
         protected Rigidbody2D body;
         private CapsuleCollider2D capsule;
         protected PhysicsScene2D physics;
@@ -123,6 +124,7 @@ namespace AshenPaw
             capsule = GetComponent<CapsuleCollider2D>();
             physics = gameObject.scene.GetPhysicsScene2D();
             spawnPosition = body.position;
+            practice = GetComponentInParent<TestStage.EnemyPractice>();
             body.freezeRotation = true;
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
@@ -255,6 +257,11 @@ namespace AshenPaw
             }
             stateTime += dt;
             flashTime = Mathf.Max(0f, flashTime - dt);
+            if (practice != null && state is (State.Dead or State.Breaking))
+            {
+                if (stateTime >= practice.RespawnDelay) SetDummyMode(dummyMode);
+                return;
+            }
             if (dummyMode)
             {
                 body.linearVelocity = Vector2.zero;
