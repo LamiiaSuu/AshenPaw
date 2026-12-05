@@ -4,6 +4,8 @@ namespace AshenPaw
 {
     public sealed class MaceSkeleton : TestEnemy
     {
+        protected override int EnemyHealth => LevelsUp ? base.EnemyHealth : 115;
+
         private const float LungeReach = 0.65f;
         private const float LungeStartBonus = 0.90f;
         private const float LungeSpeedMultiplier = 1.55f;
