@@ -20,7 +20,7 @@ namespace AshenPaw.TestStage
                 if (health.IsDead) return;
                 if (lethal)
                 {
-                    health.DieFromFall();
+                    health.Kill();
                     return;
                 }
             }

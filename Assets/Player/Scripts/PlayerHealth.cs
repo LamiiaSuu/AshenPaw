@@ -213,7 +213,7 @@ namespace AshenPaw
             return true;
         }
 
-        internal void DieFromFall()
+        internal void Kill()
         {
             if (IsDead) return;
             Health = 0;
