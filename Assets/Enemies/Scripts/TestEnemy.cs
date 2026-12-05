@@ -175,7 +175,7 @@ namespace AshenPaw
             capsule.size = BodySize * Size;
             capsule.offset = Vector2.up * (capsule.size.y * 0.5f);
             body.bodyType = enabled ? RigidbodyType2D.Kinematic : RigidbodyType2D.Dynamic;
-            body.gravityScale = enabled ? 0f : 4f;
+            body.gravityScale = enabled ? 0f : GravityScale;
             body.position = spawnPosition;
             body.linearVelocity = Vector2.zero;
             body.angularVelocity = 0f;
@@ -232,6 +232,8 @@ namespace AshenPaw
         protected virtual float SightHeight => 0.75f;
         protected virtual float HealthBarHeight => 1.65f;
         protected virtual float VerticalPoseScale => 1f;
+        protected virtual float GravityScale => 4f;
+        protected virtual float CorpseGravity => 0f;
         protected virtual void ResetBehavior() { }
         protected virtual bool OutsideSpawnRange(Vector2 position) => false;
         protected virtual void TurnForAttack(State next) { }
@@ -288,7 +290,7 @@ namespace AshenPaw
                         IgnoreWaveCollisions();
                     }
                     body.bodyType = RigidbodyType2D.Dynamic;
-                    body.gravityScale = 4f;
+                    body.gravityScale = GravityScale;
                     ChangeState(State.Idle);
                 }
                 return;
@@ -510,8 +512,13 @@ namespace AshenPaw
             criticalOwner = null;
             criticalRecoilTime = 0f;
             body.linearVelocity = Vector2.zero;
-            body.bodyType = RigidbodyType2D.Kinematic;
-            capsule.enabled = false;
+            if (CorpseGravity > 0f)
+                body.gravityScale = CorpseGravity;
+            else
+            {
+                body.bodyType = RigidbodyType2D.Kinematic;
+                capsule.enabled = false;
+            }
             ChangeState(State.Dead);
         }
 
