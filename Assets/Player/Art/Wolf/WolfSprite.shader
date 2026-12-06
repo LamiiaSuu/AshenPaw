@@ -62,7 +62,7 @@ Shader "Ashen Paw/Wolf Sprite"
                     half wave = 1.0 - smoothstep(0.10, 0.57, abs(input.localX - sweepPosition));
                     half heat = _AshInfusion.x * (0.43 + wave * 0.48);
                     half3 ember = lerp(half3(0.42, 0.13, 0.13), half3(1.0, 0.61, 0.30), fur);
-                    color.rgb = lerp(color.rgb, ember, heat * fur);
+                    color.rgb = lerp(color.rgb, ember, saturate(heat * fur));
                     color.rgb += half3(0.29, 0.12, 0.035) * (wave * _AshInfusion.x * fur * fur);
                 }
                 color.rgb = lerp(color.rgb, _FlashColor.rgb, _FlashColor.a);

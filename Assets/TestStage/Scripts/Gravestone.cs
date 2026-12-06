@@ -225,7 +225,7 @@ namespace AshenPaw.TestStage
                 }
                 else if (burnAge >= 1.65f && burnAge - Time.unscaledDeltaTime < 1.65f)
                 {
-                    visuals?.PlayAshInfusion();
+                    visuals?.PlayLevelUpInfusion();
                 }
                 return;
             }
