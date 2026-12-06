@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 
 namespace AshenPaw
 {
-    internal enum LevelUpCard { Health, Stamina, TwilightPrince }
+    internal enum LevelUpCard { Health, Stamina, Strength }
 
     [RequireComponent(typeof(PlayerMovement))]
     public sealed class PlayerHealth : MonoBehaviour
@@ -23,6 +23,9 @@ namespace AshenPaw
         internal int LevelUpCost => (int)System.Math.Min(int.MaxValue, 100d + levelUps * (75d + 25d * levelUps));
         internal bool CanLevelUp => AshWallet != null && AshWallet.Balance >= LevelUpCost;
         private int levelUps;
+        private int strengthUpgrades;
+        internal int ScaleAttackDamage(int damage)
+            => Mathf.RoundToInt(damage * (1f + 0.15f * strengthUpgrades));
 
         public int Health { get; private set; }
         public bool IsDead => Health == 0;
@@ -105,6 +108,8 @@ namespace AshenPaw
                 SetMaxStamina(MaxStamina + 10);
                 RefillStamina();
             }
+            else if (card == LevelUpCard.Strength)
+                strengthUpgrades++;
             return true;
         }
 

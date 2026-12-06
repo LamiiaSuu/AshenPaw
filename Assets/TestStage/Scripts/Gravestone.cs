@@ -24,9 +24,9 @@ namespace AshenPaw.TestStage
         private static readonly Color32 MutedMenuText = new(135, 127, 132, 255);
         private static readonly (LevelUpCard Upgrade, string Title, string Detail)[] Cards =
         {
+            (LevelUpCard.Strength, "Strength", "+15% Damage"),
             (LevelUpCard.Health, "Health", "+20 Max Health"),
-            (LevelUpCard.Stamina, "Stamina", "+10 Max Stamina"),
-            (LevelUpCard.TwilightPrince, "Twilight Prince", "Special Ability")
+            (LevelUpCard.Stamina, "Stamina", "+10 Max Stamina")
         };
         private static Gravestone owner;
         private static int resumeFrame = -1;
@@ -224,10 +224,7 @@ namespace AshenPaw.TestStage
                 }
                 else if (burnAge >= 1.65f && burnAge - Time.unscaledDeltaTime < 1.65f)
                 {
-                    if (Cards[selection].Upgrade == LevelUpCard.TwilightPrince)
-                        visuals?.PlayLevelUpInfusion(2f);
-                    else
-                        visuals?.PlayAshInfusion();
+                    visuals?.PlayAshInfusion();
                 }
                 return;
             }
@@ -306,7 +303,7 @@ namespace AshenPaw.TestStage
                 if (bought)
                 {
                     burnStartedAt = Time.unscaledTime;
-                    if (Cards[selection].Upgrade != LevelUpCard.TwilightPrince)
+                    if (Cards[selection].Upgrade != LevelUpCard.Strength)
                         health.VitalsHud?.AnimateUpgrade(Cards[selection].Upgrade);
                     if (levelUpFire != null) restAudio.PlayOneShot(levelUpFire, 0.58f);
                 }
@@ -624,12 +621,6 @@ namespace AshenPaw.TestStage
                         continue;
                     }
 
-                    var cardMatrix = GUI.matrix;
-                    GUI.matrix = cardMatrix * Matrix4x4.TRS(rect.center,
-                        Quaternion.Euler(0f, 0f, -45f), Vector3.one);
-                    Label(new Rect(-155f, -25f, 310f, 50f), "PLACEHOLDER", 36,
-                        new Color(0.90f, 0.72f, 0.64f, 0.16f), UiTheme.HudFont);
-                    GUI.matrix = cardMatrix;
                 }
 
                 Label(new Rect(rect.x + 6f, 37f, width - 12f, 58f), card.Title, 33,
@@ -654,8 +645,7 @@ namespace AshenPaw.TestStage
             {
                 Vector3 wolf = view.WorldToScreenPoint((Vector3)RestPoint + Vector3.up * 0.65f);
                 Vector2 destination = (new Vector2(wolf.x, Screen.height - wolf.y) - origin) / scale;
-                bool ability = Cards[selection].Upgrade == LevelUpCard.TwilightPrince;
-                if (!ability && health.VitalsHud != null && health.VitalsHud.TryGetUpgradeBar(out Rect bar))
+                if (Cards[selection].Upgrade != LevelUpCard.Strength && health.VitalsHud != null && health.VitalsHud.TryGetUpgradeBar(out Rect bar))
                 {
                     destination = (new Vector2(bar.xMax, bar.center.y) - origin) / scale;
                     float catchGlow = Mathf.SmoothStep(0f, 1f, (burn - 1.1f) / 0.45f)
@@ -670,7 +660,7 @@ namespace AshenPaw.TestStage
                 for (int i = 0; i < Cards.Length; i++)
                 {
                     float displayedWidth = width * Mathf.Lerp(cardScales[i], 1f, settle);
-                    DrawCardBurn(left + (displayedWidth - width) * 0.5f, width, height, destination, burn, selection == i, ability);
+                    DrawCardBurn(left + (displayedWidth - width) * 0.5f, width, height, destination, burn, selection == i);
                     left += displayedWidth + gap;
                 }
             }
@@ -786,8 +776,6 @@ namespace AshenPaw.TestStage
                 ink.a = fade;
                 DrawShardText(title, new Vector2(rect.center.x, rect.y + 66f), 33, UiTheme.RestMenuFont, ink, a, b, fracture);
                 DrawShardText(detail, new Vector2(rect.center.x, rect.y + 197.5f), 17, UiTheme.MenuFont, ink, a, b, fracture);
-                DrawShardText("PLACEHOLDER", rect.center, 36, UiTheme.HudFont,
-                    new Color(0.90f, 0.72f, 0.64f, fade * 0.16f), a, b, fracture, -45f);
             }
             GUI.matrix = matrix;
         }
@@ -796,8 +784,6 @@ namespace AshenPaw.TestStage
         {
             DrawShardText(title, new Vector2(rect.center.x, rect.y + 66f), 33, UiTheme.RestMenuFont, HotEmber, a, b, c);
             DrawShardText(detail, new Vector2(rect.center.x, rect.y + 197.5f), 17, UiTheme.MenuFont, UiTheme.Ivory, a, b, c);
-            DrawShardText("PLACEHOLDER", rect.center, 36, UiTheme.HudFont,
-                new Color(0.9f, 0.72f, 0.64f, 0.16f), a, b, c, -45f);
         }
 
         private void DrawShardText(string text, Vector2 center, int size, Font font, Color ink,
@@ -883,7 +869,7 @@ namespace AshenPaw.TestStage
             return t * t;
         }
 
-        private static void DrawCardBurn(float x, float width, float height, Vector2 target, float age, bool chosen, bool ability)
+        private static void DrawCardBurn(float x, float width, float height, Vector2 target, float age, bool chosen)
         {
             float duration = chosen ? CardBurnTime : 1.15f;
             if (chosen && age < duration)
@@ -900,8 +886,7 @@ namespace AshenPaw.TestStage
                     for (int band = 0; band < 4; band++)
                     {
                         float taper = 1f - band * 0.21f;
-                        Color flame = ability ? Color.Lerp(new Color32(177, 115, 224, 255), new Color32(36, 20, 52, 255), band / 3f)
-                            : Color.Lerp(HotEmber, Ember, band / 3f);
+                        Color flame = Color.Lerp(HotEmber, Ember, band / 3f);
                         flame.a = flare * (0.68f - band * 0.11f);
                         Fill(new Rect(tip.x - size * taper * 0.5f + band * flicker, tip.y - length * (band + 1) / 4f,
                             size * taper, length / 4f + 1f), flame);
@@ -920,9 +905,7 @@ namespace AshenPaw.TestStage
                 Vector2 point = chosen
                     ? CardEdge(x, width, height, i % 4, AshVariation(seed + 2f), CardBurnProgress(start))
                     : new Vector2(x + width * AshVariation(seed + 2f), height * 0.5f);
-                if (chosen && ability)
-                    point = Vector2.Lerp(point, target, t * t) + Vector2.right * side * 24f * Mathf.Sin(t * Mathf.PI);
-                else if (chosen)
+                if (chosen)
                 {
                     float lift = 42f + 55f * AshVariation(seed + 3f);
                     Vector2 apex = new Vector2(Mathf.Lerp(point.x, target.x, 0.7f) + side * 115f, Mathf.Min(point.y, target.y) - lift);
@@ -935,12 +918,11 @@ namespace AshenPaw.TestStage
                 else
                     point += new Vector2(side * 100f * t, 122f * t * t - 20f * t);
                 Color ink = chosen ? (Color)(i % 3 == 0 ? HotEmber : Ember) : Ash;
-                if (chosen && ability) ink = i % 3 == 0 ? new Color32(157, 90, 211, 255) : new Color32(45, 28, 62, 255);
                 ink.a *= Mathf.Sin(t * Mathf.PI) * (chosen ? 0.83f : 1f);
                 float size = chosen ? 2f + AshVariation(seed + 4f) * 3f : 2f;
                 if (chosen && i % 3 == 0)
                     Fill(new Rect(point.x - 2f, point.y - 2f, size + 4f, size + 4f),
-                        ability ? new Color(0.55f, 0.29f, 0.73f, ink.a * 0.28f) : new Color(1f, 0.27f, 0.04f, ink.a * 0.28f));
+                        new Color(1f, 0.27f, 0.04f, ink.a * 0.28f));
                 Fill(new Rect(point.x, point.y, size, size), ink);
             }
         }

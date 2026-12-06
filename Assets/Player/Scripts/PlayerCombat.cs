@@ -204,6 +204,7 @@ namespace AshenPaw
         private float chargeTime, elapsed, windup, activeTime, recovery, queuedLight, hitPause;
         private bool heavyHeld, heavyNeedsRelease, strikeStarted, heavyQueued;
         private int damage;
+        private int AttackDamage => playerHealth != null ? playerHealth.ScaleAttackDamage(damage) : damage;
         [SerializeField, Min(1)] private int crossBiteDamage = 18;
         [SerializeField, Min(0.05f), InspectorName("Haltezeit Combo-Variation")] private float crossHoldThreshold = 0.18f;
         private float crossHoldTime;
@@ -376,7 +377,7 @@ namespace AshenPaw
                 if (!criticalHit && elapsed >= windup)
                 {
                     criticalHit = true;
-                    if (criticalTarget != null && criticalTarget.TakeCritical(this, criticalDamage, AttackFacing))
+                    if (criticalTarget != null && criticalTarget.TakeCritical(this, AttackDamage, AttackFacing))
                     {
                         elapsed = windup;
                         criticalRecoilElapsed = 0f;
@@ -719,7 +720,7 @@ namespace AshenPaw
                 firstDistance = hit.distance;
             }
 
-            if (firstEnemy != null && firstEnemy.TakeDamage(damage, Vector2.right * AttackFacing, CanInterruptEnemy, true))
+            if (firstEnemy != null && firstEnemy.TakeDamage(AttackDamage, Vector2.right * AttackFacing, CanInterruptEnemy, true))
             {
                 distance = firstDistance;
                 pounceStoppedOnContact = true;
@@ -1052,7 +1053,7 @@ namespace AshenPaw
                 var terrain = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = terrainLayers };
                 if (direction.sqrMagnitude > 0.001f && (IsAirLunge ? TerrainBlocks(origin, direction) : physics.Raycast(origin, direction.normalized, direction.magnitude, terrain, walls) > 0)) continue;
                 hitTargets.Add(enemy);
-                if (!enemy.TakeDamage(damage, IsDirectionalAttack ? attackAim : Vector2.right * AttackFacing,
+                if (!enemy.TakeDamage(AttackDamage, IsDirectionalAttack ? attackAim : Vector2.right * AttackFacing,
                     CanInterruptEnemy, IsHeavyAttack && !IsDashAttack)) continue;
                 if (IsCrossBite && !crossBiteConnected)
                 {
