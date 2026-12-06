@@ -34,11 +34,13 @@ Im Mittelpunkt stehen präzises Movement, Nahkampf und Bosskämpfe. Geplant ist 
 | Am Grabstein rasten | F | X |
 | Pausenmenü | Esc | Start / Menü-Taste |
 
-Rundumangriff und Luft-Rechtsklick sind jeweils einmal pro Sprung möglich. Im Debug-Modus siehst du Werte, Gegner-HP und Hitboxen. Dort kannst du auch Max HP und Max Stamina einstellen, Unverwundbarkeit, Unsichtbarkeit für Gegner und Unlimited Stamina einschalten oder zum Startpunkt zurück.
+Rundumangriff und Luft-Rechtsklick sind jeweils einmal pro Sprung möglich. Im Debug-Modus sieht man Werte, Gegner-HP und Hitboxen. Dort kann man auch Max HP und Max Stamina einstellen, Unverwundbarkeit, Unsichtbarkeit für Gegner und Unlimited Stamina einschalten oder zum Startpunkt zurück.
+
+Am Grabstein kann man unter **Kindle Strength** Ash für **Strength** (+15 % Damage), **Health** (+20 Max HP) oder **Stamina** (+10 Max Stamina) ausgeben. Jedes fünfte gekaufte Level-up ist ein **Special** und gibt der gewählten Karte 50 % mehr Bonus.
 
 ## Fight Courtyard - Waves
 
-Im linken Kampfbereich startet ein Skelett auf Level 1. Sobald alle Skelette der Wave besiegt sind, leveln sie hoch. Alle zwei Waves kommt ein neues Skelett auf Level 1 dazu, also erst Level 1, dann 2, dann 3 + 1, dann 4 + 2 usw. HP und Schaden steigen mit höheren Levels stärker. Dein Tod oder R im Kampfbereich setzt die Waves zurück.
+Im linken Kampfbereich startet ein Skelett auf Level 1. Sobald alle Skelette der Wave besiegt sind, leveln sie hoch. Alle zwei Waves kommt ein neues Skelett auf Level 1 dazu, also erst Level 1, dann 2, dann 3 + 1, dann 4 + 2 usw. HP und Schaden steigen mit höheren Levels stärker. Wenn man stirbt oder im Kampfbereich R drückt, werden die Waves zurückgesetzt.
 
 ## Combos
 
@@ -49,10 +51,10 @@ Pfeile zeigen die Reihenfolge. Die meisten Inputs können gebuffered werden.
 | 3er Light Combo | Linksklick → Linksklick → Linksklick | RB → RB → RB | Der dritte Schlag macht am meisten Schaden und springt ein Stück nach vorne. |
 | Any Lights → Schnappbiss | Linksklick(e) → kurz tippen | RB → RT kurz tippen | Schneller Biss als alternativer Finisher. |
 | Light → Biss mit Seitenwechsel | Linksklick → während des Schlags Rechtsklick halten | RB → während des Schlags RT halten | Am Gegner vorbeiziehen und beim Umdrehen zurückbeißen. Dabei können Movement-Inputs die Seite bestimmen. |
-| Dash → Dash-Strike | Shift / K → im Dash Linksklick | LT → im Dash RB | Früh drücken, wenn du den Gegner auf dem Weg durch ihn treffen willst. Die Hitbox reicht auch nach vorne. |
+| Dash → Dash-Strike | Shift / K → im Dash Linksklick | LT → im Dash RB | Früh drücken, wenn man den Gegner beim Durchdashen treffen will. Die Hitbox reicht auch nach vorne. |
 | Dash → Heavy | Shift / K → im Dash Rechtsklick kurz tippen | LT → im Dash RT kurz tippen | Bricht den Dash früh für einen kurzen Biss nach vorne ab. |
 | Dash → Biss mit Seitenwechsel | Shift / K → im Dash Rechtsklick halten | LT → im Dash RT halten | Früh halten, um noch während des Dashs in den Seitenwechsel zu gehen. Dabei können Movement-Inputs die Seite bestimmen. |
-| Heavy Pounce → Dash | Rechtsklick laden → nach einem Whiff Shift / K | RT laden → nach einem Whiff LT | Wenn du ins Leere beißt, kannst du ohne Recovery direkt weiter dashen. |
+| Heavy Pounce → Dash | Rechtsklick laden → nach einem Whiff Shift / K | RT laden → nach einem Whiff LT | Wenn man ins Leere beißt, kann man ohne Recovery direkt weiter dashen. |
 
 ## UI-Fonts
 
