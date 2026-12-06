@@ -22,8 +22,9 @@ namespace AshenPaw
         internal PlayerAsh AshWallet { get; private set; }
         internal int LevelUpCost => (int)System.Math.Min(int.MaxValue, 100d + levelUps * (75d + 25d * levelUps));
         internal bool CanLevelUp => AshWallet != null && AshWallet.Balance >= LevelUpCost;
+        internal bool IsNextLevelUpSpecial => (levelUps + 1) % 5 == 0;
         private int levelUps;
-        private int strengthUpgrades;
+        private float strengthUpgrades;
         internal int ScaleAttackDamage(int damage)
             => Mathf.RoundToInt(damage * (1f + 0.15f * strengthUpgrades));
 
@@ -97,19 +98,20 @@ namespace AshenPaw
         {
             if (IsDead || AshWallet == null || !AshWallet.TrySpend(LevelUpCost)) return false;
 
+            float multiplier = IsNextLevelUpSpecial ? 1.5f : 1f;
             levelUps++;
             if (card == LevelUpCard.Health)
             {
-                SetMaxHealth(MaxHealth + 20);
+                SetMaxHealth(MaxHealth + Mathf.RoundToInt(20 * multiplier));
                 RefillHealth();
             }
             else if (card == LevelUpCard.Stamina)
             {
-                SetMaxStamina(MaxStamina + 10);
+                SetMaxStamina(MaxStamina + Mathf.RoundToInt(10 * multiplier));
                 RefillStamina();
             }
             else if (card == LevelUpCard.Strength)
-                strengthUpgrades++;
+                strengthUpgrades += multiplier;
             return true;
         }
 

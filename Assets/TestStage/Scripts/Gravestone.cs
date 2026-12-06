@@ -22,11 +22,11 @@ namespace AshenPaw.TestStage
         private static readonly Color32 HotEmber = new(255, 183, 85, 255);
         private static readonly Color32 Ash = new(174, 154, 145, 195);
         private static readonly Color32 MutedMenuText = new(135, 127, 132, 255);
-        private static readonly (LevelUpCard Upgrade, string Title, string Detail)[] Cards =
+        private static readonly (LevelUpCard Upgrade, string Title, string Detail, string SpecialDetail)[] Cards =
         {
-            (LevelUpCard.Strength, "Strength", "+15% Damage"),
-            (LevelUpCard.Health, "Health", "+20 Max Health"),
-            (LevelUpCard.Stamina, "Stamina", "+10 Max Stamina")
+            (LevelUpCard.Strength, "Strength", "+15% Damage", "+22.5% Damage"),
+            (LevelUpCard.Health, "Health", "+20 Max Health", "+30 Max Health"),
+            (LevelUpCard.Stamina, "Stamina", "+10 Max Stamina", "+15 Max Stamina")
         };
         private static Gravestone owner;
         private static int resumeFrame = -1;
@@ -88,6 +88,7 @@ namespace AshenPaw.TestStage
         private float cardsOpenedAt = -1f;
         private float deniedAt = -1f;
         private int selection;
+        private bool specialLevelUp;
         private bool CardsOpen => cardsOpenedAt >= 0f;
         private bool CardsReady => Time.unscaledTime - cardsOpenedAt >= CardEntryFade;
         private readonly float[] cardScales = new float[Cards.Length];
@@ -332,6 +333,7 @@ namespace AshenPaw.TestStage
             else if (selection == 1) BeginStand();
             else if (health.CanLevelUp)
             {
+                specialLevelUp = health.IsNextLevelUpSpecial;
                 cardsOpenedAt = Time.unscaledTime;
                 for (int i = 0; i < cardScales.Length; i++) cardScales[i] = 1f;
                 deniedAt = -1f;
@@ -571,6 +573,7 @@ namespace AshenPaw.TestStage
             {
                 GUI.matrix = cardsMatrix;
                 var card = Cards[i];
+                string detail = specialLevelUp ? card.SpecialDetail : card.Detail;
                 float cardOpacity = Mathf.SmoothStep(0f, 1f, age / CardEntryFade);
                 float zoom = Mathf.Lerp(cardScales[i], 1f, settle);
                 float displayedWidth = width * zoom;
@@ -589,7 +592,7 @@ namespace AshenPaw.TestStage
                 if (broken)
                 {
                     GUI.color = oldColor;
-                    if (Event.current.type == EventType.Repaint) DrawBrokenCard(rect, burn - 0.28f, card.Title, card.Detail);
+                    if (Event.current.type == EventType.Repaint) DrawBrokenCard(rect, burn - 0.28f, card.Title, detail);
                     continue;
                 }
                 else
@@ -615,17 +618,19 @@ namespace AshenPaw.TestStage
                             Vector2 b = new Vector2(face.xMax, face.yMin);
                             Vector2 d = new Vector2(face.xMin, face.yMax);
                             Vector2 e = face.max;
-                            DrawBurningLetters(rect, card.Title, card.Detail, a, b, e);
-                            DrawBurningLetters(rect, card.Title, card.Detail, a, e, d);
+                            DrawBurningLetters(rect, card.Title, detail, a, b, e);
+                            DrawBurningLetters(rect, card.Title, detail, a, e, d);
                         }
                         continue;
                     }
 
                 }
 
+                if (specialLevelUp)
+                    Label(new Rect(rect.x, 11f, width, 22f), "SPECIAL", 12, UiTheme.Gold, UiTheme.HudFont);
                 Label(new Rect(rect.x + 6f, 37f, width - 12f, 58f), card.Title, 33,
                     selected ? (Color)HotEmber : UiTheme.Ivory, UiTheme.RestMenuFont);
-                Label(new Rect(rect.x + 8f, 183f, width - 16f, 29f), card.Detail, 17,
+                Label(new Rect(rect.x + 8f, 183f, width - 16f, 29f), detail, 17,
                     UiTheme.Ivory, UiTheme.MenuFont);
                 if (burn >= 0f && !selected && !broken && Event.current.type == EventType.Repaint) DrawCardCrack(rect, burn);
                 if (burn < 0f && age >= 0f && Event.current.type == EventType.Repaint)
