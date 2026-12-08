@@ -46,7 +46,11 @@ namespace AshenPaw
             testEnemy = GetComponent<TestEnemy>();
             source = GetComponent<AudioSource>();
             source.playOnAwake = false;
-            source.spatialBlend = 0f;
+            source.spatialBlend = 1f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.minDistance = 10.8f;
+            source.maxDistance = 18f;
+            source.dopplerLevel = 0f;
         }
 
         private void OnEnable()
