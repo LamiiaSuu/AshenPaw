@@ -4,6 +4,12 @@ Ein 2D-Soulslike in Pixel Art mit einem Wolfshund als Hauptcharakter, inspiriert
 
 Im Mittelpunkt stehen präzises Movement, Nahkampf und Bosskämpfe. Geplant ist ein Schwert mit der Seele des Meisters, mit dem Dämonen dauerhaft besiegt werden können. Die Geschichte soll vor allem über die Umgebung erzählt werden.
 
+## v0.4.3 Return to Ash - Ashen Paths
+
+Mit **v0.4** kamen die Teststage mit timed Parcours und Trainingsarena, Death-Animation, Respawn und neue Settings dazu.
+
+Mit **v0.4.3** kamen Grabstein-Checkpoints mit Level-ups und Ashen Paths dazu, plus neue Skelett-SFX.
+
 ## Steuerung
 
 | Aktion | Tastatur / Maus | Xbox-Controller |
