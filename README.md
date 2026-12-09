@@ -46,7 +46,7 @@ Am Grabstein kann man unter **Kindle Strength** Ash für **Strength** (+15 % Dam
 
 ## Fight Courtyard - Waves
 
-Im linken Kampfbereich startet ein Skelett auf Level 1. Sobald alle Skelette der Wave besiegt sind, leveln sie hoch. Alle zwei Waves kommt ein neues Skelett auf Level 1 dazu, also erst Level 1, dann 2, dann 3 + 1, dann 4 + 2 usw. HP und Schaden steigen mit höheren Levels stärker. Wenn man stirbt oder im Kampfbereich R drückt, werden die Waves zurückgesetzt.
+Links im Fight Courtyard werden die Gegner pro Wave neu ausgewürfelt. Skelett, Rat und Bat können auch mehrfach in derselben Wave kommen. Die Levels sind fix: 1 → 2 → 1 + 3 → 2 + 4 → 1 + 3 + 5 usw. HP und Damage skalieren mit dem Level. Wenn man stirbt oder im Courtyard R drückt, geht es wieder bei Wave 1 los.
 
 ## Combos
 
