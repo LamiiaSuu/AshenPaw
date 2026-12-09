@@ -61,15 +61,17 @@ namespace AshenPaw
         public bool DummyMode => dummyMode;
         [SerializeField, Min(0)] private int ashReward = 40;
         public int Health { get; private set; }
-        public int MaxHealth => dummyMode ? 500 : EnemyHealth;
-        protected virtual int EnemyHealth => 100 + Defeats * (25 + 5 * (Defeats - 1));
+        public int MaxHealth => dummyMode ? 500 : EnemyHealth + Defeats * (25 + 5 * (Defeats - 1));
+        protected virtual int EnemyHealth => 100;
         internal bool LevelsUp => trainingGround != null && !dummyMode;
         internal int TrainingLevel { get; private set; } = 1;
         private int Defeats => TrainingLevel - 1;
         private const float RespawnDelay = 3f;
         private const float SkeletonDeathDuration = 2.3f;
         protected virtual float DeathDuration => SkeletonDeathDuration;
-        private const int LevelsBetweenSkeletons = 2;
+        private const int WaveLevelStep = 2;
+        [SerializeField] private TestEnemy[] wavePrefabs;
+        private bool IsWaveHost => wavePrefabs != null && wavePrefabs.Length > 0;
         private const float CourtyardMoveMultiplier = 1.2f;
         private bool defeated;
         private TestEnemy waveLeader;
@@ -128,6 +130,16 @@ namespace AshenPaw
             body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             FindPlayer();
             SetDummyMode(dummyMode);
+        }
+
+        protected void Start()
+        {
+            if (!IsWaveHost) return;
+            body.simulated = false;
+            Health = 0;
+            state = State.Dead;
+            foreach (var renderer in GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
+            SpawnWave(revive: false);
         }
 
         private void FindPlayer()
@@ -189,20 +201,10 @@ namespace AshenPaw
         internal void ResetAfterPlayerDeath()
         {
             if (waveLeader != null) return;
-            if (waveMembers != null)
-            {
-                foreach (var member in waveMembers)
-                {
-                    if (member == null) continue;
-                    member.gameObject.SetActive(false);
-                    Destroy(member.gameObject);
-                }
-                waveMembers.Clear();
-            }
-
             TrainingLevel = 1;
             defeated = false;
-            if (body != null) SetDummyMode(dummyMode);
+            if (IsWaveHost) SpawnWave(revive: false);
+            else if (body != null) SetDummyMode(dummyMode);
         }
 
         protected void FixedUpdate()
@@ -210,6 +212,15 @@ namespace AshenPaw
             if (TestStage.Gravestone.RestingPlayer != null)
             {
                 body.linearVelocity = Vector2.zero;
+                return;
+            }
+            if (IsWaveHost)
+            {
+                if (WaveCleared())
+                {
+                    TrainingLevel++;
+                    SpawnWave(revive: true);
+                }
                 return;
             }
             float dt = Time.fixedDeltaTime;
@@ -270,17 +281,10 @@ namespace AshenPaw
             }
             if (state == State.Dead)
             {
-                if (!RevivesAutomatically || stateTime < RespawnDelay) return;
-                if (LevelsUp && defeated)
-                {
-                    if (waveLeader == null && WaveCleared()) StartNextWave();
-                }
-                else
-                {
-                    if (LevelsUp || body.position.y < -10f) body.position = spawnPosition;
-                    ChangeState(State.Reviving);
-                    Revive?.Invoke();
-                }
+                if (LevelsUp && defeated || !RevivesAutomatically || stateTime < RespawnDelay) return;
+                if (LevelsUp || body.position.y < -10f) body.position = spawnPosition;
+                ChangeState(State.Reviving);
+                Revive?.Invoke();
                 return;
             }
             if (state == State.Reviving)
@@ -540,30 +544,34 @@ namespace AshenPaw
             return true;
         }
 
-        private void StartNextWave()
+        private void SpawnWave(bool revive)
         {
-            TrainingLevel++;
-            if ((TrainingLevel - 1) % LevelsBetweenSkeletons == 0)
+            waveMembers ??= new List<TestEnemy>();
+            foreach (var member in waveMembers)
             {
-                waveMembers ??= new List<TestEnemy>();
-                var member = Instantiate(this, WaveSpawn(waveMembers.Count), transform.rotation, transform.parent);
-                member.name = $"Training Skeleton {waveMembers.Count + 2}";
+                if (member == null) continue;
+                member.gameObject.SetActive(false);
+                Destroy(member.gameObject);
+            }
+            waveMembers.Clear();
+
+            for (int level = TrainingLevel; level > 0; level -= WaveLevelStep)
+            {
+                int slot = waveMembers.Count;
+                TestEnemy prefab = wavePrefabs[Random.Range(0, wavePrefabs.Length)];
+                Vector2 spawn = slot == 0 ? spawnPosition : WaveSpawn(slot - 1);
+                var member = Instantiate(prefab, spawn, transform.rotation, transform.parent);
+                member.trainingGround = trainingGround;
+                member.allowModeSwitch = false;
                 member.waveLeader = this;
-                member.waveSlot = waveMembers.Count + 1;
+                member.waveSlot = slot;
+                member.TrainingLevel = level;
+                member.SetDummyMode(false);
+                if (revive) member.BeginWaveRevive();
                 waveMembers.Add(member);
             }
 
-            if (waveMembers != null)
-            {
-                for (int i = 0; i < waveMembers.Count; i++)
-                {
-                    var member = waveMembers[i];
-                    if (member == null) continue;
-                    member.TrainingLevel = TrainingLevel - LevelsBetweenSkeletons * (i + 1);
-                    member.BeginWaveRevive();
-                }
-            }
-            BeginWaveRevive();
+            foreach (var member in waveMembers) member.IgnoreWaveCollisions();
         }
 
         private Vector2 WaveSpawn(int slot)
@@ -682,7 +690,10 @@ namespace AshenPaw
             Gizmos.color = IsSwinging ? Color.red : new Color(1f, 0.65f, 0.15f);
             Gizmos.DrawWireCube(box.center, box.size);
         }
-        protected void LateUpdate() => UpdatePresentation();
+        protected void LateUpdate()
+        {
+            if (!IsWaveHost) UpdatePresentation();
+        }
 
         private void UpdatePresentation()
         {
