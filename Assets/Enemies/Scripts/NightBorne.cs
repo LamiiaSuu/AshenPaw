@@ -24,7 +24,8 @@ namespace AshenPaw
         private const float SlamDiveStartsAt = SlamWarningStartsAt + .14f;
 
         private Move move;
-        private Move? previousMove;
+        private Move? previousMove, secondLastMove;
+        private bool rerollAfterSprint;
         private bool enraged, phaseChange;
         private float attackX;
         private int attackFacing;
@@ -94,7 +95,8 @@ namespace AshenPaw
         protected override void ResetBehavior()
         {
             move = Move.Cut;
-            previousMove = null;
+            previousMove = secondLastMove = null;
+            rerollAfterSprint = false;
             enraged = phaseChange = false;
             sprintRemaining = 0f;
             lastEcho = -1;
@@ -184,8 +186,16 @@ namespace AshenPaw
             {
                 Move[] options = x < 2.65f ? (enraged ? CloseEnraged : Close)
                     : x < 4.7f ? (enraged ? MidEnraged : Mid) : Far;
-                Move chosen = x < 2.3f && distance.y > 1.05f && previousMove != Move.RisingCut
+                Move chosen = x < 2.3f && distance.y > 1.05f && !rerollAfterSprint
                     ? Move.RisingCut : PickMove(options);
+                if (!rerollAfterSprint && RepeatsRecentMove(chosen))
+                {
+                    rerollAfterSprint = true;
+                    sprintDirection = x < 3f ? -facing : facing;
+                    if (!SafeStep(sprintDirection)) sprintDirection = -sprintDirection;
+                    sprintRemaining = .28f;
+                    return;
+                }
                 BeginAttack(chosen, distance.x);
                 return;
             }
@@ -194,18 +204,28 @@ namespace AshenPaw
             MoveForSwing(moveSpeed / Tempo);
         }
 
+        private bool RepeatsRecentMove(Move candidate) => candidate == previousMove || candidate == secondLastMove;
+
         private Move PickMove(Move[] options)
         {
-            int previous = System.Array.IndexOf(options, previousMove.GetValueOrDefault());
-            if (options.Length < 3 || !previousMove.HasValue || previous < 0) return options[Random.Range(0, options.Length)];
-            int index = Random.Range(0, options.Length - 1);
-            return options[index < previous ? index : index + 1];
+            int index = Random.Range(0, options.Length);
+            if (rerollAfterSprint)
+            {
+                for (int i = 0; i < options.Length; i++)
+                {
+                    Move candidate = options[(index + i) % options.Length];
+                    if (!RepeatsRecentMove(candidate)) return candidate;
+                }
+            }
+            return options[index];
         }
 
         private void BeginAttack(Move chosen, float distance)
         {
             move = chosen;
             slamTargetLocked = false;
+            rerollAfterSprint = false;
+            secondLastMove = previousMove;
             previousMove = chosen;
             attackLanded = false;
             attackFacing = facing;
