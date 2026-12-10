@@ -47,7 +47,7 @@ namespace AshenPaw
         [SerializeField, Min(0f)] private float interruptRecoveryDuration = 0.44f;
         [SerializeField] protected LayerMask terrainLayers = ~((1 << 8) | (1 << 9));
         [SerializeField] private Transform visuals;
-        [SerializeField] private SpriteRenderer spriteRenderer;
+        [SerializeField] protected SpriteRenderer spriteRenderer;
         [SerializeField] protected Sprite[] skeletonIdle, skeletonWalk, skeletonWindup, skeletonAttack, skeletonRecover, skeletonHit, skeletonDeath;
         [SerializeField] protected Sprite[] skeletonLungeWindup;
         [SerializeField] private Sprite[] dummyIdle, dummyHit, dummyBreak;

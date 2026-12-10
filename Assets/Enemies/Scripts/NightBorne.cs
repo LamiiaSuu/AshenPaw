@@ -390,6 +390,8 @@ namespace AshenPaw
         protected override void LateUpdate()
         {
             base.LateUpdate();
+            if (spriteRenderer != null)
+                spriteRenderer.enabled = state != State.Dead || stateTime < DeathDuration;
             if (echo != null && echo.enabled)
             {
                 float echoAge = stateTime - SlamApexStartsAt - lastEcho * EchoInterval;
