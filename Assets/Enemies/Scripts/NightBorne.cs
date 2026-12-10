@@ -16,11 +16,24 @@ namespace AshenPaw
         [SerializeField] private BoxCollider2D arenaFloor;
         [SerializeField] private SpriteRenderer dangerTell;
 
+        private const float SlamApexStartsAt = .40f;
+        private const float EchoInterval = .22f;
+        private const float EchoTravel = .14f;
+        private const int EchoCount = 4;
+        private const float SlamWarningStartsAt = SlamApexStartsAt + EchoCount * EchoInterval;
+        private const float SlamDiveStartsAt = SlamWarningStartsAt + .14f;
+
         private Move move;
         private Move? previousMove;
         private bool enraged, phaseChange;
         private float attackX;
         private int attackFacing;
+        private int lastEcho = -1;
+        private bool slamTargetLocked;
+        private SpriteRenderer echo;
+        private Vector2 echoFrom, echoTo;
+        private float sprintRemaining, nextDust, nextBladeSparks;
+        private int sprintDirection;
         private float Tempo => enraged ? 0.84f : 1f;
 
         protected override string EnemyName => "NightBorne";
@@ -52,7 +65,7 @@ namespace AshenPaw
             Move.CrossCut => state == State.SecondAttack ? 26 : 20,
             Move.Pursuit => 30,
             Move.RisingCut => 23,
-            Move.FallingBlade => 36,
+            Move.FallingBlade => 48,
             Move.LowSweep => 29,
             _ => 18
         };
@@ -83,6 +96,9 @@ namespace AshenPaw
             move = Move.Cut;
             previousMove = null;
             enraged = phaseChange = false;
+            sprintRemaining = 0f;
+            lastEcho = -1;
+            if (echo != null) echo.enabled = false;
             if (dangerTell != null) dangerTell.enabled = false;
         }
 
@@ -122,6 +138,11 @@ namespace AshenPaw
                     Stop();
                     if (stateTime >= RecoveryTime)
                     {
+                        if (!phaseChange && Random.value < (attackLanded ? .65f : .30f))
+                        {
+                            sprintDirection = Mathf.Abs(distance.x) < 3f ? -facing : facing;
+                            sprintRemaining = .25f;
+                        }
                         phaseChange = false;
                         ChangeState(State.Idle);
                     }
@@ -142,6 +163,19 @@ namespace AshenPaw
                 ChangeState(State.Recover);
                 ImpactDust(Feet, 7);
                 return;
+            }
+
+            if (sprintRemaining > 0f)
+            {
+                sprintRemaining -= dt;
+                if (SafeStep(sprintDirection))
+                {
+                    facing = sprintDirection;
+                    ChangeState(State.Chase);
+                    MoveForSwing(moveSpeed * 1.65f / Tempo);
+                    return;
+                }
+                sprintRemaining = 0f;
             }
 
             float x = Mathf.Abs(distance.x);
@@ -171,6 +205,7 @@ namespace AshenPaw
         private void BeginAttack(Move chosen, float distance)
         {
             move = chosen;
+            slamTargetLocked = false;
             previousMove = chosen;
             attackLanded = false;
             attackFacing = facing;
@@ -182,7 +217,8 @@ namespace AshenPaw
         {
             if (move == Move.FallingBlade)
             {
-                body.linearVelocity = Vector2.up * 13.2f;
+                body.linearVelocity = Vector2.up * 16.4f;
+                lastEcho = -1;
                 ChangeState(State.LungeStep);
             }
             else if (move == Move.Pursuit)
@@ -193,6 +229,13 @@ namespace AshenPaw
 
         private void AdvanceAttack()
         {
+            if (move == Move.FallingBlade && !slamTargetLocked && stateTime >= SlamWarningStartsAt)
+            {
+                attackX = ClampToArena(target.transform.position.x);
+                Face(attackX - Feet.x);
+                slamTargetLocked = true;
+            }
+
             float remaining = attackX - Feet.x;
             if (move == Move.Pursuit)
             {
@@ -206,18 +249,104 @@ namespace AshenPaw
             }
 
             float speed = Mathf.Clamp(remaining * 7f, -10.5f, 10.5f);
-            body.linearVelocity = new Vector2(speed, body.linearVelocity.y);
-            if (stateTime > .25f && body.linearVelocity.y <= 0f && Feet.y <= FloorY + .15f)
+            bool diving = stateTime >= SlamDiveStartsAt;
+            float verticalSpeed = body.linearVelocity.y;
+            if (diving)
+            {
+                verticalSpeed = -23f;
+                float timeToFloor = Mathf.Max(Time.fixedDeltaTime, (Feet.y - FloorY) / -verticalSpeed);
+                speed = remaining / timeToFloor;
+            }
+            else if (stateTime >= SlamApexStartsAt)
+            {
+                speed *= .25f;
+                verticalSpeed = .15f;
+                TickEcho();
+            }
+            body.linearVelocity = new Vector2(speed, verticalSpeed);
+            if (diving && Feet.y <= FloorY + .15f)
             {
                 Stop();
                 ChangeState(State.LungeAttack);
-                ImpactDust(Feet, 9);
+                Vector2 impact = new Vector2(Feet.x, FloorY + .06f);
+                ImpactDust(impact, 22);
+                if (targetVisuals != null)
+                {
+                    for (int i = 0; i < 24; i++)
+                    {
+                        float side = i % 2 == 0 ? -1f : 1f;
+                        Vector2 velocity = new Vector2(side * Random.Range(2.5f, 8f), Random.Range(1.4f, 5f));
+                        targetVisuals.EmitCurrencyAsh(impact, velocity, new Color32(177, 108, 255, 255),
+                            Random.Range(.025f, .055f), Random.Range(.22f, .48f));
+                    }
+                }
             }
-            else if (stateTime >= .95f)
+            else if (stateTime >= SlamDiveStartsAt + .45f)
             {
                 Stop();
                 ChangeState(State.Recover);
             }
+        }
+
+        private void TickEcho()
+        {
+            float age = stateTime - SlamApexStartsAt;
+            int index = Mathf.FloorToInt(age / EchoInterval);
+            float travelTime = age - index * EchoInterval;
+            if (index >= EchoCount || travelTime >= EchoTravel) return;
+
+            if (index != lastEcho)
+            {
+                lastEcho = index;
+                echoFrom = Feet + new Vector2(index % 2 == 0 ? -.38f : .38f, .22f);
+                echoTo = new Vector2(ClampToArena(target.transform.position.x), FloorY + .15f);
+                if (echo == null && dangerTell != null)
+                {
+                    echo = new GameObject("NightBorne Echo").AddComponent<SpriteRenderer>();
+                    echo.transform.SetParent(transform, false);
+                    echo.sharedMaterial = dangerTell.sharedMaterial;
+                    echo.sortingOrder = 21;
+                    echo.transform.localScale = Vector3.one * Size;
+                }
+            }
+
+            float progress = Mathf.Clamp01((travelTime + Time.fixedDeltaTime) / EchoTravel);
+            Vector2 point = Vector2.Lerp(echoFrom, echoTo, progress);
+            if (echo == null) return;
+            echo.transform.position = point;
+            echo.flipX = echoTo.x < echoFrom.x;
+            echo.sprite = skeletonAttack[10];
+            echo.color = new Color(.70f, .34f, 1f, 1f - .42f * progress);
+            echo.enabled = true;
+            BladeSparks(point + Vector2.up * .6f, 5);
+        }
+
+        protected override void UpdateAttackDust(float dt)
+        {
+            if (targetVisuals == null || IsDead) return;
+            if (Mathf.Abs(body.linearVelocity.x) > 2.8f && Mathf.Abs(body.linearVelocity.y) < .8f
+                && Time.time >= nextDust)
+            {
+                nextDust = Time.time + .075f;
+                targetVisuals.EmitLandingDust(Feet, new Vector2(-body.linearVelocity.x * .45f, .65f),
+                    sprintRemaining > 0f ? 5 : 3);
+            }
+
+            if ((IsSwinging || IsWindingUp) && Time.time >= nextBladeSparks)
+            {
+                nextBladeSparks = Time.time + (IsSwinging ? .035f : .10f);
+                Bounds hit = AttackHitbox;
+                Vector2 sword = IsSwinging ? hit.center : Feet + new Vector2(-.52f * facing, 1.35f);
+                BladeSparks(sword, IsSwinging ? 8 : 3);
+            }
+        }
+
+        private void BladeSparks(Vector2 origin, int count)
+        {
+            if (targetVisuals == null) return;
+            for (int i = 0; i < count; i++)
+                targetVisuals.EmitCurrencyAsh(origin, new Vector2(Random.Range(-3.8f, 3.8f), Random.Range(.35f, 3.4f)),
+                    new Color32(185, 110, 255, 242), Random.Range(.028f, .064f), Random.Range(.15f, .34f));
         }
 
         private float FloorY => arenaFloor != null ? arenaFloor.bounds.max.y : spawnPosition.y;
@@ -241,19 +370,24 @@ namespace AshenPaw
         protected override void LateUpdate()
         {
             base.LateUpdate();
+            if (echo != null && echo.enabled)
+            {
+                float echoAge = stateTime - SlamApexStartsAt - lastEcho * EchoInterval;
+                echo.enabled = move == Move.FallingBlade && state == State.LungeStep && echoAge >= 0f && echoAge < EchoTravel;
+            }
             if (dangerTell == null) return;
             bool impact = state == State.LungeAttack && stateTime < .10f;
-            bool falling = move == Move.FallingBlade && (IsWindingUp || impact);
+            bool slam = move == Move.FallingBlade && (impact || state == State.LungeStep && slamTargetLocked);
             bool sweeping = move == Move.LowSweep && state == State.LungeWindup;
-            dangerTell.enabled = falling || sweeping;
+            dangerTell.enabled = slam || sweeping;
             if (!dangerTell.enabled) return;
 
             Bounds hit = AttackHitbox;
             float progress = state == State.LungeStep || impact ? 1f : Mathf.Clamp01(stateTime / WindupTime);
-            float centerX = falling && !impact ? attackX : hit.center.x;
+            float centerX = slam && !impact ? attackX : hit.center.x;
             dangerTell.transform.position = new Vector3(centerX, FloorY + .045f, 0f);
-            dangerTell.transform.localScale = new Vector3(hit.size.x, Mathf.Lerp(.04f, .10f, progress), 1f);
-            dangerTell.color = new Color(1f, .44f, .18f, impact ? 0.75f * (1f - stateTime / .10f) : Mathf.Lerp(.18f, .70f, progress));
+            dangerTell.transform.localScale = new Vector3(hit.size.x, Mathf.Lerp(.04f, slam ? .08f : .10f, progress), 1f);
+            dangerTell.color = new Color(1f, .44f, .18f, impact ? 0.75f * (1f - stateTime / .10f) : Mathf.Lerp(.18f, slam ? .36f : .70f, progress));
         }
 
         protected override (Sprite[] frames, float duration, bool loop, int start, int count) AnimationForState()
