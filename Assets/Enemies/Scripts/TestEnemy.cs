@@ -238,6 +238,9 @@ namespace AshenPaw
         protected virtual float SwingPace(float progress) => Mathf.Lerp(1f, 0.55f, progress);
         protected virtual string EnemyName => "Skeleton";
         protected virtual bool RevivesAutomatically => true;
+        protected virtual bool CanParryAttack => true;
+        protected virtual bool ShowName => false;
+        protected virtual bool CanFlinch(bool heavy) => heavy || state is State.Idle or State.Chase or State.Hurt;
         protected abstract int AttackPower(bool heavy);
         protected virtual Vector2 BodySize => new Vector2(0.8f, 1.5f);
         protected virtual float WallCheckHeight => 0.7f;
@@ -448,7 +451,7 @@ namespace AshenPaw
 
         public bool TryStaggerFromParry(float direction)
         {
-            if (dummyMode || !IsSwinging) return false;
+            if (dummyMode || !IsSwinging || !CanParryAttack) return false;
             ChangeState(State.Parried);
             flashTime = 0.12f;
             parryStunRemaining = parryStun;
@@ -504,7 +507,7 @@ namespace AshenPaw
                     Death?.Invoke();
                 }
             }
-            else if (dummyMode || heavy || state == State.Idle || state == State.Chase || state == State.Hurt)
+            else if (dummyMode || CanFlinch(heavy))
             {
                 bool interrupted = heavy && (IsWindingUp || IsSwinging);
                 float duration = dummyMode ? 0.58f : interrupted ? interruptRecoveryDuration : 0.28f;
@@ -690,7 +693,7 @@ namespace AshenPaw
             Gizmos.color = IsSwinging ? Color.red : new Color(1f, 0.65f, 0.15f);
             Gizmos.DrawWireCube(box.center, box.size);
         }
-        protected void LateUpdate()
+        protected virtual void LateUpdate()
         {
             if (!IsWaveHost) UpdatePresentation();
         }
@@ -744,7 +747,7 @@ namespace AshenPaw
             }
             bool showHealthDetails = PlayerDebug.ShowEnemyHealth;
             if (status != null) status.gameObject.SetActive(showHealthDetails);
-            if (enemyName != null) enemyName.gameObject.SetActive(showHealthDetails || LevelsUp);
+            if (enemyName != null) enemyName.gameObject.SetActive(showHealthDetails || LevelsUp || ShowName);
             if (healthBar != null)
             {
                 healthBar.position = transform.position + Vector3.up * (HealthBarHeight * Size + 0.4f);

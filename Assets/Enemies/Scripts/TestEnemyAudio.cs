@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace AshenPaw
 {
-    [RequireComponent(typeof(MaceSkeleton), typeof(AudioSource))]
+    [RequireComponent(typeof(AudioSource))]
     public sealed class TestEnemyAudio : MonoBehaviour
     {
         [Header("Attacks")]
@@ -55,6 +55,7 @@ namespace AshenPaw
 
         private void OnEnable()
         {
+            if (testEnemy == null) return;
             testEnemy.DamageTaken += OnDamageTaken;
             testEnemy.Footstep += OnFootstep;
             testEnemy.Death += OnDeath;
@@ -64,6 +65,7 @@ namespace AshenPaw
 
         private void OnDisable()
         {
+            if (testEnemy == null) return;
             testEnemy.DamageTaken -= OnDamageTaken;
             testEnemy.Footstep -= OnFootstep;
             testEnemy.Death -= OnDeath;
