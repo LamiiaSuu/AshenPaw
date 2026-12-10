@@ -68,7 +68,7 @@ namespace AshenPaw
 
         private float WindupTime => (move switch
         {
-            Move.Cut => .33f, Move.CrossCut => .47f, Move.Pursuit => .63f,
+            Move.Cut => .39f, Move.CrossCut => .47f, Move.Pursuit => .63f,
             Move.RisingCut => .43f, Move.FallingBlade => .56f, _ => .86f
         }) * Tempo;
 
@@ -94,6 +94,7 @@ namespace AshenPaw
                 case State.Windup:
                 case State.LungeWindup:
                     if (move == Move.Pursuit && stateTime < WindupTime * .35f) MoveForSwing(-2.6f);
+                    else if (move == Move.Cut && stateTime < WindupTime * .38f) MoveForSwing(-2.2f);
                     else if (move == Move.CrossCut && stateTime < WindupTime * .55f) MoveForSwing(5f);
                     else if (move == Move.LowSweep && stateTime < WindupTime * .30f) MoveForSwing(4.5f);
                     else Stop();
@@ -260,7 +261,7 @@ namespace AshenPaw
             return state switch
             {
                 State.Chase => (skeletonWalk, .45f * Tempo, true, 0, 0),
-                State.Windup when move == Move.Cut => (skeletonAttack, WindupTime * .65f, false, 0, 2),
+                State.Windup when move == Move.Cut => (skeletonAttack, WindupTime, false, 0, 4),
                 State.Windup when move == Move.RisingCut => (skeletonAttack, WindupTime * .72f, false, 2, 3),
                 State.Windup => (skeletonAttack, WindupTime * .8f, false, 0, 8),
                 State.LungeWindup when move == Move.Pursuit => (skeletonAttack, WindupTime, false, 0, 2),
