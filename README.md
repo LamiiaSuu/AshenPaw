@@ -48,7 +48,7 @@ Am Grabstein kann man unter **Kindle Strength** Ash für **Strength** (+15 % Dam
 
 Links im Fight Courtyard werden die Gegner pro Wave neu ausgewürfelt. Skelett, Rat und Bat können auch mehrfach in derselben Wave kommen. Die Levels sind fix: 1 → 2 → 1 + 3 → 2 + 4 → 1 + 3 + 5 usw. HP und Damage skalieren mit dem Level. Wenn man stirbt oder im Courtyard R drückt, geht es wieder bei Wave 1 los.
 
-Links im 6. Stockwerk steht **NightBorne** als Miniboss zum Testen.
+Links im 6. Stockwerk steht **NightBorne** als Miniboss zum Testen. Beim Sprung-Slam sind die violetten Klone Finten. Sobald das orange Feld am Boden auftaucht, muss man schnell raus.
 
 ## Combos
 
