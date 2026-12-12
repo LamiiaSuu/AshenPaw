@@ -117,7 +117,7 @@ MonoBehaviour:
   runSpeed: 10.5
   walkSpeed: 6
   runBuildUpTime: 0.75
-  walkAnimationTime: 0.25
+  walkAnimationTime: 0.4
   crouchSpeed: 2.8
   acceleration: 95
   braking: 120

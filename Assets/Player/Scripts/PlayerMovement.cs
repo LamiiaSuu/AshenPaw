@@ -10,7 +10,7 @@ namespace AshenPaw
         [SerializeField] private float runSpeed = 10.5f;
         [SerializeField] private float walkSpeed = 6f;
         [SerializeField, Min(0.01f)] private float runBuildUpTime = 0.75f;
-        [SerializeField, Min(0f)] private float walkAnimationTime = 0.25f;
+        [SerializeField, Min(0f)] private float walkAnimationTime = 0.4f;
         [SerializeField] private float crouchSpeed = 2.8f;
         [SerializeField] private float acceleration = 95f;
         [SerializeField] private float braking = 120f;
@@ -56,7 +56,8 @@ namespace AshenPaw
         public float DebugMaxFallSpeed { get => maximumFallSpeed; set => maximumFallSpeed = Mathf.Clamp(value, 5f, 60f); }
         public bool DownHeld => duckHeld;
         public bool IsGrounded { get; private set; }
-        public bool UseRunAnimation => groundRunTime >= walkAnimationTime;
+        public bool UseRunAnimation => body != null && groundRunTime >= walkAnimationTime
+            && Mathf.Abs(body.linearVelocity.x) >= Mathf.Lerp(Mathf.Min(walkSpeed, runSpeed), runSpeed, walkAnimationTime / runBuildUpTime);
         public bool IsCrouching { get; private set; }
         public bool IsDuckHeld => duckHeld;
         internal bool HasHorizontalInput => move != 0f;
