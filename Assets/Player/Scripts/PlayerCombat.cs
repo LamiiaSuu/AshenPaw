@@ -65,6 +65,7 @@ namespace AshenPaw
         public float AttackPoseWeight => !IsAttacking ? 0f : Mathf.SmoothStep(0f, 1f, elapsed / Mathf.Max(0.01f, windup)) * (1f - Mathf.SmoothStep(0f, 1f, (elapsed - windup - activeTime) / Mathf.Max(0.01f, recovery)));
 
         private bool IsStandardAttack => IsAttacking && !IsDashAttack && !IsCrossBite && !IsAirSpin && !IsAirLunge && !IsAirDive;
+        internal bool IsGroundHeavy => IsHeavyAttack && IsStandardAttack;
         // public bool IsDirectionalAttack => IsStandardAttack;
         public bool IsDirectionalAttack => false;
         public float AttackHitboxAngle => IsDirectionalAttack ? Mathf.Atan2(attackAim.y, attackAim.x) * Mathf.Rad2Deg : 0f;
@@ -144,7 +145,7 @@ namespace AshenPaw
         public bool IsRecovering => attackCooldownRemaining > 0f || IsAttacking && (!IsDashAttack || !dashStrikeActive) && (isHeavyPounce ? strikeStarted && !IsPouncing : elapsed >= windup + activeTime);
         public bool CanJump => !IsParrying && !IsCritical && (!IsAttacking || IsRecovering) && !IsCharging;
         public bool HasHitPause => hitPause > 0f;
-        public float MovementMultiplier => IsParrying || IsCritical ? 0f : IsRecovering || IsAirSpin ? 1f : HasHitPause ? 0f : IsCharging ? 0.1f : IsAttacking ? 0.3f : 1f;
+        public float MovementMultiplier => IsParrying || IsCritical || IsCharging ? 0f : IsRecovering || IsAirSpin ? 1f : HasHitPause ? 0f : IsAttacking ? 0.3f : 1f;
         public float AttackProgress => Mathf.Clamp01(elapsed / Mathf.Max(0.01f, windup + activeTime + recovery));
         public bool IsHeavySnap => IsAttacking && IsHeavyAttack && !isHeavyPounce && !IsDashAttack && !IsCrossBite && !IsSnapBite && !IsAirLunge && releasedCharge > 0.15f && elapsed >= windup && elapsed < windup + activeTime;
         public float HeavySnapPulse => IsHeavySnap ? Mathf.Sin(Mathf.Clamp01((elapsed - windup) / activeTime) * Mathf.PI) : 0f;
@@ -201,7 +202,8 @@ namespace AshenPaw
         private readonly Collider2D[] targets = new Collider2D[16];
         private readonly RaycastHit2D[] walls = new RaycastHit2D[8];
         private readonly HashSet<TestEnemy> hitTargets = new HashSet<TestEnemy>();
-        private float chargeTime, elapsed, windup, activeTime, recovery, queuedLight, hitPause;
+        private const float HeavyBraceTime = 0.1f;
+        private float chargeTime, heavyReleaseDelay, elapsed, windup, activeTime, recovery, queuedLight, hitPause;
         private bool heavyHeld, heavyNeedsRelease, strikeStarted, heavyQueued;
         private int damage;
         private int AttackDamage => playerHealth != null ? playerHealth.ScaleAttackDamage(damage) : damage;
@@ -356,7 +358,11 @@ namespace AshenPaw
             }
             if (held && attackCooldownRemaining <= 0f && !heavyHeld && !heavyNeedsRelease && !IsAttacking && !IsCharging && movement.IsGrounded && !movement.IsDodging)
                 StartHeavyCharge();
-            if (!held && heavyHeld && IsCharging) StartHeavy();
+            if (!held && heavyHeld && IsCharging && heavyReleaseDelay <= 0f)
+            {
+                heavyReleaseDelay = Mathf.Max(0f, HeavyBraceTime - chargeTime);
+                if (heavyReleaseDelay == 0f) StartHeavy();
+            }
             heavyHeld = held;
         }
 
@@ -417,12 +423,18 @@ namespace AshenPaw
 
             if (IsCharging)
             {
-                chargeTime = Mathf.Min(chargeTime + dt, fullChargeTime);
-                if (chargeTime >= fullChargeTime)
+                AttackFacing = movement.InputFacing();
+                if (heavyReleaseDelay > 0f)
                 {
-                    StartHeavy();
-                    return;
+                    heavyReleaseDelay -= dt;
+                    if (heavyReleaseDelay <= 0f) StartHeavy();
                 }
+                else
+                {
+                    chargeTime = Mathf.Min(chargeTime + dt, fullChargeTime);
+                    if (chargeTime >= fullChargeTime) StartHeavy();
+                }
+                return;
             }
             if (IsLunging)
             {
@@ -605,8 +617,8 @@ namespace AshenPaw
                 damage = 10;
                 releasedCharge = 0f;
                 windup = 0.06f;
-                activeTime = 0.18f;
-                recovery = 0.1f;
+                activeTime = 0.24f;
+                recovery = 0.13f;
                 BeginAttack();
                 IsAirSpin = true;
                 return true;
@@ -635,7 +647,7 @@ namespace AshenPaw
 
             IsCharging = true;
             StrikeCharged?.Invoke();
-            chargeTime = 0f;
+            chargeTime = heavyReleaseDelay = 0f;
             AttackFacing = movement.InputFacing();
         }
 

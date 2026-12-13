@@ -185,6 +185,7 @@ MonoBehaviour:
   animator: {fileID: 5284853387427806145}
   placeholderMotion: 1
   feetPivot: 1
+  airSpinLanding: {fileID: -7237262235726708344, guid: 456dae4f3a841ea4d9a0bbaf5f7acf1b, type: 3}
   contactMaterial: {fileID: 2100000, guid: e58fdff675357f44a89c9c56db875c58, type: 2}
   parryStance: {fileID: 7400000, guid: 87150218993340a28114a1ffdbb3d6d8, type: 2}
   criticalBite: {fileID: 7400000, guid: 87e05facd5e1485fa3eade763f688b60, type: 2}

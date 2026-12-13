@@ -337,7 +337,9 @@ namespace AshenPaw
             if (clock > dodgeBufferUntil) dodgeQueued = false;
 
             Vector2 velocity = body.linearVelocity;
-            if (clock >= wallLockUntil)
+            if (combat != null && combat.IsCharging)
+                velocity.x = 0f;
+            else if (clock >= wallLockUntil)
             {
                 float runProgress = Mathf.Clamp01(groundRunTime / runBuildUpTime);
                 float groundSpeed = Mathf.Lerp(Mathf.Min(walkSpeed, runSpeed), runSpeed, runProgress);

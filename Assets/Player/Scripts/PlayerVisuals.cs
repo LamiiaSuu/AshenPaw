@@ -10,6 +10,7 @@ namespace AshenPaw
         [SerializeField] private Animator animator;
         [SerializeField] private bool placeholderMotion = true;
         [SerializeField] private bool feetPivot;
+        [SerializeField] private Sprite airSpinLanding;
         [SerializeField] private Material contactMaterial;
         private PlayerMovement movement;
         private Rigidbody2D body;
@@ -21,6 +22,7 @@ namespace AshenPaw
         [SerializeField] private AnimationClip[] downwardAttacks;
         private bool spinning;
         private Vector3 spinPivot;
+        private SpriteRenderer spinSweep;
         private SpriteRenderer bodySprite;
         private Color originalColor;
         private const int TrailSamples = 6;
@@ -487,6 +489,7 @@ namespace AshenPaw
         private void LateUpdate()
         {
             if (visuals == null) return;
+            if (spinSweep != null) spinSweep.enabled = false;
             bool animated = animator != null && animator.runtimeAnimatorController != null;
             if (movement.IsResting && TestStage.Gravestone.RestPose is Sprite pose && bodySprite != null)
             {
@@ -514,7 +517,7 @@ namespace AshenPaw
                 UpdateDeathAsh(health.DeathDissolve);
                 return;
             }
-            int visualFacing = combat != null && combat.IsCrossBite ? combat.CrossVisualDirection : combat != null && (combat.IsDirectionalAttack || combat.IsParrying || combat.IsCritical) ? combat.AttackFacing : movement.Facing;
+            int visualFacing = combat != null && combat.IsCrossBite ? combat.CrossVisualDirection : combat != null && (combat.IsDirectionalAttack || combat.IsParrying || combat.IsCritical || combat.IsCharging) ? combat.AttackFacing : movement.Facing;
             if (animated && combat != null && combat.IsDirectionalAttack && Mathf.Abs(combat.AttackDirection.y) > 0.25f)
             {
                 var clips = combat.AttackDirection.y > 0f ? upwardAttacks : downwardAttacks;
@@ -522,7 +525,8 @@ namespace AshenPaw
                 if (clips != null && index < clips.Length && clips[index] != null)
                     clips[index].SampleAnimation(animator.gameObject, combat.AttackProgress * clips[index].length);
             }
-            if (movement.IsWallSliding && (combat == null || !combat.IsAttacking && !combat.IsCharging))
+            bool wallSlidePose = movement.IsWallSliding && (combat == null || !combat.IsAttacking && !combat.IsCharging);
+            if (wallSlidePose)
                 visualFacing = movement.WallSlideFacing;
             Vector2 stretch = Vector2.one;
             float rotation = 0f;
@@ -554,8 +558,9 @@ namespace AshenPaw
                 }
                 else if (combat != null && combat.IsCharging)
                 {
-                    stretch.x = 1f + combat.ChargeAmount * 0.06f;
-                    stretch.y = 1f - Mathf.SmoothStep(0f, 1f, combat.ChargeAmount) * 0.12f;
+                    float brace = Mathf.SmoothStep(0f, 1f, combat.ChargeAmount);
+                    stretch.x = 1f + 0.035f * brace;
+                    stretch.y = 1f - 0.045f * brace;
                 }
                 else if (combat != null && combat.IsSnapBite)
                 {
@@ -563,7 +568,7 @@ namespace AshenPaw
                     stretch.y = 0.94f;
                     rotation = -visualFacing * 8f;
                 }
-                else if (combat != null && combat.IsAttacking)
+                else if (combat != null && combat.IsAttacking && !combat.IsGroundHeavy)
                 {
                     stretch.x = combat.IsHeavyAttack ? 1.12f : combat.ComboStep == 0 ? 1.08f : combat.ComboStep == 1 ? 0.98f : 1.12f;
                     stretch.y = combat.IsHeavyAttack ? 0.94f : combat.ComboStep == 0 ? 0.96f : combat.ComboStep == 1 ? 1.04f : 0.94f;
@@ -595,17 +600,16 @@ namespace AshenPaw
             bool airSpin = combat != null && combat.IsAirSpin;
             if (airSpin)
             {
+                visualFacing = combat.AttackFacing;
                 if (!spinning && bodySprite != null && bodySprite.sprite != null)
-                    spinPivot = visuals.InverseTransformPoint(bodySprite.transform.TransformPoint(bodySprite.sprite.bounds.center));
-                float t = combat.AttackProgress;
-                float curlIn = Mathf.SmoothStep(0f, 1f, t / 0.18f);
-                float unfold = Mathf.SmoothStep(0f, 1f, (t - 0.76f) / 0.24f);
-                float curl = curlIn * (1f - unfold);
-                visuals.localScale = new Vector3(
-                    originalScale.x * visualFacing * Mathf.Lerp(1f, 0.78f, curl),
-                    originalScale.y * Mathf.Lerp(1f, 1.02f, curl), originalScale.z);
-                float turn = Mathf.SmoothStep(0f, 1f, (t - 0.18f) / 0.58f);
-                rotation = -visualFacing * 360f * turn;
+                    spinPivot = animated && feetPivot ? Vector3.up * 0.76f
+                        : visuals.InverseTransformPoint(bodySprite.transform.TransformPoint(bodySprite.sprite.bounds.center));
+                float progress = combat.AttackProgress;
+                float anticipation = Mathf.Sin(Mathf.PI * Mathf.Clamp01(progress / 0.18f));
+                float turn = Mathf.SmoothStep(0f, 1f, (progress - 0.12f) / 0.67f);
+                rotation = visualFacing * (7f * anticipation - 360f * turn);
+                visuals.localScale = new Vector3(originalScale.x * visualFacing, originalScale.y, originalScale.z);
+                if (animated) DrawAirSpinSweep(progress, rotation, visualFacing);
             }
             bool aimedAttack = combat != null && combat.IsDirectionalAttack;
             if (aimedAttack)
@@ -615,8 +619,8 @@ namespace AshenPaw
                 visuals.localScale = new Vector3(originalScale.x * visualFacing * (1f + snap * 0.06f), originalScale.y * (1f - snap * 0.04f), originalScale.z);
             }
             spinning = airSpin;
-            float nosePivot = 0f;
-            visuals.localPosition = new Vector3(nosePivot, (feetPivot ? 0f : movement.CurrentHeight * 0.5f) + hop + attackHop + finisherHop + (combat != null ? combat.HeavySnapLift : 0f), 0f);
+            float wallOffset = animated && wallSlidePose ? -visualFacing * 0.55f : 0f;
+            visuals.localPosition = new Vector3(wallOffset, (feetPivot ? 0f : movement.CurrentHeight * 0.5f) + hop + attackHop + finisherHop + (combat != null ? combat.HeavySnapLift : 0f), 0f);
             if (aimedAttack)
             {
                 float directionalHop = attackHop + finisherHop + combat.HeavySnapLift;
@@ -668,7 +672,12 @@ namespace AshenPaw
                 Vector3 center = Vector3.Scale(spinPivot, new Vector3(originalScale.x * visualFacing, originalScale.y, originalScale.z));
                 visuals.localPosition += center - visuals.localRotation * pivot;
             }
-            if (animated) UpdateAnimator();
+            if (animated)
+            {
+                UpdateAnimator();
+                if (airSpin && movement.IsGrounded && combat.AttackProgress >= 0.79f && airSpinLanding != null && bodySprite != null)
+                    bodySprite.sprite = airSpinLanding;
+            }
             UpdateDodgeTrail();
             ashEmitted = 0;
             if (health != null && health.RespawnProgress < 1f)
@@ -714,6 +723,65 @@ namespace AshenPaw
             }
         }
 
+        private void DrawAirSpinSweep(float progress, float rotation, int direction)
+        {
+            if (bodySprite == null || progress <= 0.14f || progress >= 0.78f) return;
+            if (spinSweep == null)
+            {
+                spinSweep = new GameObject("Air spin sweep").AddComponent<SpriteRenderer>();
+                spinSweep.gameObject.hideFlags = HideFlags.DontSave;
+                spinSweep.transform.SetParent(transform, false);
+                spinSweep.sortingLayerID = bodySprite.sortingLayerID;
+                spinSweep.sortingOrder = -1;
+                spinSweep.sharedMaterial = bodySprite.sharedMaterial;
+                spinSweep.sprite = CreateAirSpinSweep();
+            }
+
+            // The stroke comes in with the active hit and breaks up before the wolf uncurls.
+            float strength = Mathf.SmoothStep(0f, 1f, (progress - 0.14f) / 0.12f)
+                * (1f - Mathf.SmoothStep(0f, 1f, (progress - 0.51f) / 0.27f));
+            spinSweep.color = new Color(1f, 1f, 1f, strength);
+            spinSweep.transform.SetLocalPositionAndRotation(Vector3.up * 0.76f,
+                Quaternion.Euler(0f, 0f, rotation - 11f * direction));
+            spinSweep.transform.localScale = new Vector3(direction, 1f, 1f);
+            spinSweep.enabled = true;
+        }
+
+        private static Sprite CreateAirSpinSweep()
+        {
+            const int size = 114;
+            const float edge = 55f;
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 offset = new Vector2(x + 0.5f, y + 0.5f) - Vector2.one * (size * 0.5f);
+                    float angle = Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg;
+                    if (angle < -38f || angle > 115f) continue;
+                    float trail = (angle + 38f) / 153f;
+                    float thickness = 10f * Mathf.Sin(Mathf.PI * Mathf.Pow(trail, 0.52f));
+                    float radius = offset.magnitude;
+                    float outer = edge - 5f * trail * trail;
+                    if (radius > outer || radius < outer - thickness) continue;
+                    byte alpha = (byte)Mathf.Lerp(220f, 50f, trail);
+                    pixels[y * size + x] = radius > outer - 2f
+                        ? new Color32(199, 171, 183, alpha)
+                        : new Color32(126, 91, 126, alpha);
+                }
+            }
+
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "Air spin sweep",
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0f, 0f, size, size), Vector2.one * 0.5f, 38f);
+        }
+
         private void UpdateDodgeTrail()
         {
             if (bodySprite == null) return;
@@ -757,6 +825,7 @@ namespace AshenPaw
 
         private void OnDisable()
         {
+            if (spinSweep != null) spinSweep.enabled = false;
             ShowBiteParts(false);
             if (bodySprite != null) bodySprite.color = originalColor;
             for (int i = 0; i < trail.Length; i++)
@@ -779,6 +848,11 @@ namespace AshenPaw
 
         private void OnDestroy()
         {
+            if (spinSweep != null)
+            {
+                Destroy(spinSweep.sprite.texture);
+                Destroy(spinSweep.sprite);
+            }
             ClearBiteParts();
             foreach (var ghost in trail) if (ghost != null) Destroy(ghost.gameObject);
         }
@@ -801,7 +875,9 @@ namespace AshenPaw
             SetBool("Crouching", movement.IsCrouching);
             SetBool("Rolling", movement.IsDodging && (combat == null || !combat.IsDashAttack));
             SetBool("WallSliding", movement.IsWallSliding);
-            SetBool("WallJumping", movement.IsWallJumping);
+            bool wallJumpPose = animator.GetCurrentAnimatorStateInfo(0).IsName("WallJump")
+                && !movement.IsGrounded && !movement.IsWallSliding && body.linearVelocity.y >= -2f;
+            SetBool("WallJumping", movement.IsWallJumping || wallJumpPose);
             SetBool("Invulnerable", movement.IsInvulnerable);
             if (combat != null)
             {
