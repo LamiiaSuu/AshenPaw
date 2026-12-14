@@ -25,7 +25,7 @@ Mit **v0.4.3** kamen Grabstein-Checkpoints mit Level-ups und Ashen Paths dazu, p
 | Parieren | E | LB |
 | Konterbiss / Visceral Attack | Linksklick nah am parierten Gegner | RB nah am parierten Gegner |
 | Heavy-Biss am Boden | Rechtsklick kurz tippen | RT kurz tippen |
-| Heavy Pounce am Boden | Rechtsklick halten und loslassen | RT halten und loslassen |
+| Heavy Pounce am Boden | Rechtsklick halten | RT halten |
 | Schnappbiss nach Light Attack | Rechtsklick kurz tippen | RT kurz tippen |
 | Biss mit Seitenwechsel nach Light Attack | Rechtsklick halten | RT halten |
 | Dash-Strike | Im Dash Linksklick | Im Dash RB |
@@ -39,6 +39,8 @@ Mit **v0.4.3** kamen Grabstein-Checkpoints mit Level-ups und Ashen Paths dazu, p
 | Debug-Modus ein- / ausblenden | H | Nicht belegt |
 | Am Grabstein rasten | F | X |
 | Pausenmenü | Esc | Start / Menü-Taste |
+
+Beim Heavy Charge bleibt man stehen und kann sich weiter nach links oder rechts drehen. Bei voller Ladung startet der Pounce nach 1,1 s automatisch.
 
 Rundumangriff und Luft-Rechtsklick sind jeweils einmal pro Sprung möglich. Im Debug-Modus sieht man Werte, Gegner-HP und Hitboxen. Dort kann man auch Max HP und Max Stamina einstellen, Unverwundbarkeit, Unsichtbarkeit für Gegner und Unlimited Stamina einschalten oder zum Startpunkt zurück.
 
