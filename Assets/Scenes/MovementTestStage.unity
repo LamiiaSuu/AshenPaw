@@ -9647,22 +9647,6 @@ PrefabInstance:
       value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
-      propertyPath: wavePrefabs.Array.size
-      value: 3
-      objectReference: {fileID: 0}
-    - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
-      propertyPath: wavePrefabs.Array.data[0]
-      value:
-      objectReference: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
-    - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
-      propertyPath: wavePrefabs.Array.data[1]
-      value:
-      objectReference: {fileID: 686628729467869838, guid: 262449252bc458d4eb63b15aec370a71, type: 3}
-    - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
-      propertyPath: wavePrefabs.Array.data[2]
-      value:
-      objectReference: {fileID: 3317792578550996339, guid: 5749bcf595153fe4fa6b4af472ff32a8, type: 3}
-    - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
       propertyPath: trainingGround
       value: 
       objectReference: {fileID: 1854919775}
@@ -9674,6 +9658,22 @@ PrefabInstance:
       propertyPath: terrainLayers.m_Bits
       value: 55
       objectReference: {fileID: 0}
+    - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
+      propertyPath: wavePrefabs.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
+      propertyPath: 'wavePrefabs.Array.data[0]'
+      value: 
+      objectReference: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
+    - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
+      propertyPath: 'wavePrefabs.Array.data[1]'
+      value: 
+      objectReference: {fileID: 686628729467869838, guid: 262449252bc458d4eb63b15aec370a71, type: 3}
+    - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
+      propertyPath: 'wavePrefabs.Array.data[2]'
+      value: 
+      objectReference: {fileID: 3317792578550996339, guid: 5749bcf595153fe4fa6b4af472ff32a8, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -11090,6 +11090,11 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1 &1433876355 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3785706402322707878, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+  m_PrefabInstance: {fileID: 9010600011}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1453731379
 GameObject:
   m_ObjectHideFlags: 0
@@ -18426,6 +18431,112 @@ Transform:
   - {fileID: 1932785468}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &9010600011
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 192024515}
+    m_Modifications:
+    - target: {fileID: 363913169, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: attackVolume
+      value: 0.193
+      objectReference: {fileID: 0}
+    - target: {fileID: 363913169, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: pitchVariation
+      value: 0.015
+      objectReference: {fileID: 0}
+    - target: {fileID: 363913169, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: 'swing.Array.data[0]'
+      value: 
+      objectReference: {fileID: 8300000, guid: b32853ea345b0cc44a26bbedb5efb56c, type: 3}
+    - target: {fileID: 363913169, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: 'swing.Array.data[1]'
+      value: 
+      objectReference: {fileID: 8300000, guid: f0cc86f747443b34c8fae8506b40067e, type: 3}
+    - target: {fileID: 363913169, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: lungeStrike.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 363913169, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: finisherSwing.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 363913169, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: 'lungeStrike.Array.data[0]'
+      value: 
+      objectReference: {fileID: 8300000, guid: abbaab1111009d944961585c74106db3, type: 3}
+    - target: {fileID: 363913169, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: 'lungeWindup.Array.data[0]'
+      value: 
+      objectReference: {fileID: 8300000, guid: 257816117a063904ab877b0f4835103b, type: 3}
+    - target: {fileID: 363913169, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: 'simpleWindup.Array.data[0]'
+      value: 
+      objectReference: {fileID: 8300000, guid: 257816117a063904ab877b0f4835103b, type: 3}
+    - target: {fileID: 363913169, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: whirlwindWindup.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 363913169, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: 'finisherSwing.Array.data[0]'
+      value: 
+      objectReference: {fileID: 8300000, guid: c9408990f61a1434c856975d75c14f9e, type: 3}
+    - target: {fileID: 640125981764618674, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -76.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 640125981764618674, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.05
+      objectReference: {fileID: 0}
+    - target: {fileID: 686628729467869838, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: arenaFloor
+      value: 
+      objectReference: {fileID: 1950019379}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3785706402322707878, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      insertIndex: 5
+      addedObject: {fileID: 9010600019}
+  m_SourcePrefab: {fileID: 100100000, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+--- !u!4 &9010600012 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 640125981764618674, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+  m_PrefabInstance: {fileID: 9010600011}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &9010600013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 192024514}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51667bd9dfd24fc4b1f265d6239895bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AshenPaw.TestStage.EnemyPractice
+  respawnDelay: 7
+--- !u!114 &9010600019
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1433876355}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d68485c28c6a3b4c8268dd6a70ac00d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  volume: 0.303
+  pitchIncrease: 0.3
+  echoSounds:
+  - {fileID: 8300000, guid: 257816117a063904ab877b0f4835103b, type: 3}
 --- !u!1 &9142050000
 GameObject:
   m_ObjectHideFlags: 0
@@ -19260,49 +19371,6 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.28, y: 8}
   m_EdgeRadius: 0
---- !u!1001 &9010600011
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 192024515}
-    m_Modifications:
-    - target: {fileID: 640125981764618674, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -76.7
-      objectReference: {fileID: 0}
-    - target: {fileID: 640125981764618674, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.05
-      objectReference: {fileID: 0}
-    - target: {fileID: 686628729467869838, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
-      propertyPath: arenaFloor
-      value:
-      objectReference: {fileID: 1950019379}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
---- !u!4 &9010600012 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 640125981764618674, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
-  m_PrefabInstance: {fileID: 9010600011}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &9010600013
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 192024514}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 51667bd9dfd24fc4b1f265d6239895bb, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::AshenPaw.TestStage.EnemyPractice
-  respawnDelay: 7
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

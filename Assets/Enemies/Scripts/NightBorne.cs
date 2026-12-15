@@ -37,6 +37,7 @@ namespace AshenPaw
         private int sprintDirection;
         private float Tempo => enraged ? 0.84f : 1f;
 
+        public event System.Action<int>EchoSpawned;
         protected override string EnemyName => "NightBorne";
         protected override int EnemyHealth => maxHealth;
         protected override bool ShowName => true;
@@ -318,6 +319,7 @@ namespace AshenPaw
             if (index != lastEcho)
             {
                 lastEcho = index;
+                EchoSpawned?.Invoke(index);
                 echoFrom = Feet + new Vector2(index % 2 == 0 ? -.38f : .38f, .22f);
                 echoTo = new Vector2(ClampToArena(target.transform.position.x), FloorY + .15f);
                 if (echo == null && dangerTell != null)
