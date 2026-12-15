@@ -97,6 +97,9 @@ namespace AshenPaw
             Play(heavyHit ? heavyBiteDamage : biteDamage, heavyHit ? biteDamageVolume : heavyBiteDamageVolume);
         }
 
+        internal void PlayAttack(AudioClip[] clips, bool windup)
+            => Play(clips, windup ? windupVolume : attackVolume * .88f);
+
         private void OnDeath() => Play(deathSounds, deathVolume);
 
         private void OnRevive() => Play(reviveSounds, reviveVolume);

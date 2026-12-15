@@ -69,6 +69,8 @@ namespace AshenPaw
         private const float RespawnDelay = 3f;
         private const float SkeletonDeathDuration = 2.3f;
         protected virtual float DeathDuration => SkeletonDeathDuration;
+        protected virtual float PracticeRespawnTime(float delay) => delay;
+        protected virtual bool UsesSharedAttackCues => true;
         private const int WaveLevelStep = 2;
         [SerializeField] private TestEnemy[] wavePrefabs;
         private bool IsWaveHost => wavePrefabs != null && wavePrefabs.Length > 0;
@@ -272,7 +274,7 @@ namespace AshenPaw
             flashTime = Mathf.Max(0f, flashTime - dt);
             if (practice != null && state is (State.Dead or State.Breaking))
             {
-                if (stateTime >= practice.RespawnDelay) SetDummyMode(dummyMode);
+                if (stateTime >= PracticeRespawnTime(practice.RespawnDelay)) SetDummyMode(dummyMode);
                 return;
             }
             if (dummyMode)
@@ -647,6 +649,7 @@ namespace AshenPaw
             stateTime = 0f;
             hitAttempted = false;
             TurnForAttack(next);
+            if (!UsesSharedAttackCues) return;
 
             switch (next)
             {
