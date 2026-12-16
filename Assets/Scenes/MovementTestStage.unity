@@ -4811,10 +4811,13 @@ MonoBehaviour:
   parryWhoosh: {fileID: 8300000, guid: 9c0cc582d50d4d43bff1dbe93d07b537, type: 3}
   parryDrop: {fileID: 8300000, guid: 053c81f32b9d427d91a621e7259118a1, type: 3}
   parryVolume: 0.7
-  healthVolume: 0.5
+  deathVolume: 0.775
+  damageTakenVolume: 0.225
   bluntDamageSounds:
   - {fileID: 8300000, guid: 15b4c6f30a8d31a4fbc79007c3ceedad, type: 3}
-  slashDamageSounds: []
+  slashDamageSounds:
+  - {fileID: 8300000, guid: e214b59061cd4da48a12d793ed580801, type: 3}
+  magicDamageSounds: []
   deathSounds:
   - {fileID: 8300000, guid: 462fefdb04eab6144923681413d22ece, type: 3}
   deathImpact: {fileID: 8300000, guid: c5c3fb24115d4a649c7ff4df26b8cf48, type: 3}
@@ -5203,6 +5206,40 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &651208942
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 742023019}
+    m_Modifications:
+    - target: {fileID: 1992787767907555796, guid: c972d2d37292f744d8af407bbdfa09e7, type: 3}
+      propertyPath: arenaFloor
+      value: 
+      objectReference: {fileID: 748257899}
+    - target: {fileID: 1992787767907555796, guid: c972d2d37292f744d8af407bbdfa09e7, type: 3}
+      propertyPath: damageType
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7989712008481813947, guid: c972d2d37292f744d8af407bbdfa09e7, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -77.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 7989712008481813947, guid: c972d2d37292f744d8af407bbdfa09e7, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.04
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c972d2d37292f744d8af407bbdfa09e7, type: 3}
+--- !u!4 &651208943 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7989712008481813947, guid: c972d2d37292f744d8af407bbdfa09e7, type: 3}
+  m_PrefabInstance: {fileID: 651208942}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &662956031
 GameObject:
   m_ObjectHideFlags: 0
@@ -5371,36 +5408,6 @@ Transform:
   - {fileID: 651208943}
   m_Father: {fileID: 1489176849}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &651208942
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 742023019}
-    m_Modifications:
-    - target: {fileID: 1992787767907555796, guid: c972d2d37292f744d8af407bbdfa09e7, type: 3}
-      propertyPath: arenaFloor
-      value:
-      objectReference: {fileID: 748257899}
-    - target: {fileID: 7989712008481813947, guid: c972d2d37292f744d8af407bbdfa09e7, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -77.35
-      objectReference: {fileID: 0}
-    - target: {fileID: 7989712008481813947, guid: c972d2d37292f744d8af407bbdfa09e7, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.04
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: c972d2d37292f744d8af407bbdfa09e7, type: 3}
---- !u!4 &651208943 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 7989712008481813947, guid: c972d2d37292f744d8af407bbdfa09e7, type: 3}
-  m_PrefabInstance: {fileID: 651208942}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &748257897
 GameObject:
   m_ObjectHideFlags: 0
@@ -18474,15 +18481,19 @@ PrefabInstance:
     - target: {fileID: 363913169, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
       propertyPath: 'simpleWindup.Array.data[0]'
       value: 
-      objectReference: {fileID: 8300000, guid: 257816117a063904ab877b0f4835103b, type: 3}
+      objectReference: {fileID: 8300000, guid: 1e054ea20e6fa69468ab26b73250ad19, type: 3}
     - target: {fileID: 363913169, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
       propertyPath: whirlwindWindup.Array.size
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 363913169, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
       propertyPath: 'finisherSwing.Array.data[0]'
       value: 
       objectReference: {fileID: 8300000, guid: c9408990f61a1434c856975d75c14f9e, type: 3}
+    - target: {fileID: 363913169, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: 'whirlwindWindup.Array.data[0]'
+      value: 
+      objectReference: {fileID: 8300000, guid: 1e054ea20e6fa69468ab26b73250ad19, type: 3}
     - target: {fileID: 640125981764618674, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
       propertyPath: m_LocalPosition.x
       value: -76.7
@@ -18495,6 +18506,10 @@ PrefabInstance:
       propertyPath: arenaFloor
       value: 
       objectReference: {fileID: 1950019379}
+    - target: {fileID: 686628729467869838, guid: 4a636e2bccac9f73e5a0c0f7607040b1, type: 3}
+      propertyPath: damageType
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

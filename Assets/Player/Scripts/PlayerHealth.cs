@@ -71,7 +71,7 @@ namespace AshenPaw
         private PlayerVitalsHud hud;
         private HitCameraShake cameraShake;
 
-        public event System.Action EnemyHitLanded;
+        public event System.Action<DamageType> EnemyHitLanded;
         public event System.Action Death;
 
         private void Awake()
@@ -91,8 +91,8 @@ namespace AshenPaw
             }
         }
 
-        public bool TakeDamage(int damage)
-            => TakeDamage(damage, Vector2.right * -movement.Facing);
+        public bool TakeDamage(int damage, DamageType damageType)
+            => TakeDamage(damage, Vector2.right * -movement.Facing, damageType);
 
         internal bool TryLevelUp(LevelUpCard card)
         {
@@ -178,10 +178,10 @@ namespace AshenPaw
             StaminaRegenDelayRemaining = 0f;
         }
 
-        public bool TakeDamage(int damage, Vector2 direction)
-            => TakeDamage(damage, direction, false);
+        public bool TakeDamage(int damage, Vector2 direction, DamageType damageType)
+            => TakeDamage(damage, direction, false, damageType);
 
-        public bool TakeDamage(int damage, Vector2 direction, bool heavy)
+        public bool TakeDamage(int damage, Vector2 direction, bool heavy, DamageType damageType)
         {
             if (damage <= 0 || BlocksActions) return false;
             if (movement.IsInvulnerable)
@@ -197,7 +197,7 @@ namespace AshenPaw
             PlayerDebug.Report(actualDamage, true, transform.position + Vector3.up * 2f, "PLAYER HIT");
             protectedUntil = Time.time + 0.45f;
             flashUntil = Time.time + 0.22f;
-            EnemyHitLanded?.Invoke();
+            EnemyHitLanded?.Invoke(damageType);
             if (cameraShake == null && Camera.main != null)
             {
                 cameraShake = Camera.main.GetComponent<HitCameraShake>();

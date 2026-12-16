@@ -25,9 +25,11 @@ namespace AshenPaw
         [SerializeField, Range(0f, 1f)] private float parryVolume = 0.70f;
         
         [Header("Health")]
-        [SerializeField, Range(0f, 1f)] private float healthVolume = 0.5f;
+        [SerializeField, Range(0f, 1f)] private float deathVolume = 0.5f;
+        [SerializeField, Range(0f, 1f)] private float damageTakenVolume = 0.5f;
         [SerializeField] private AudioClip[] bluntDamageSounds;
         [SerializeField] private AudioClip[] slashDamageSounds;
+        [SerializeField] private AudioClip[] magicDamageSounds;
         [SerializeField] private AudioClip[] deathSounds;
         [SerializeField] private AudioClip deathImpact;
 
@@ -318,11 +320,26 @@ namespace AshenPaw
             if (deathImpactSource != null) deathImpactSource.Stop();
         }
 
-        private void OnEnemyHitLanded() => Play(bluntDamageSounds, healthVolume);
+        private void OnEnemyHitLanded(DamageType damageType)
+        {
+            switch (damageType)
+            {
+                case DamageType.BluntForce:
+                    Play(bluntDamageSounds, damageTakenVolume);
+                    break;
+                case DamageType.Slash:
+                    Play(slashDamageSounds, damageTakenVolume);
+                    break;
+                case DamageType.Magic:
+                    Play(magicDamageSounds, damageTakenVolume);
+                    break;
+            }
+            
+        } 
         private void OnDeath()
         {
             var clip = PickClip(deathSounds);
-            Play(clip, healthVolume);
+            Play(clip, deathVolume);
             DeathSoundDuration = clip != null ? clip.length / source.pitch : 0f;
         }
     }   

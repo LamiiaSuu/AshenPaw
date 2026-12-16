@@ -10,6 +10,10 @@ namespace AshenPaw
     {
         SimpleWindup, WhirlwindWindup, LungeWindup, Swing, WhirlwindTurn, FinisherSwing, LungeStep, LungeStrike
     }
+    public enum DamageType
+    {
+        BluntForce, Slash, Magic
+    }
     [RequireComponent(typeof(Rigidbody2D), typeof(CapsuleCollider2D))]
     public abstract class TestEnemy : MonoBehaviour
     {
@@ -60,6 +64,7 @@ namespace AshenPaw
 
         public bool DummyMode => dummyMode;
         [SerializeField, Min(0)] private int ashReward = 40;
+        [SerializeField] private DamageType damageType;
         public int Health { get; private set; }
         public int MaxHealth => dummyMode ? 500 : EnemyHealth + Defeats * (25 + 5 * (Defeats - 1));
         protected virtual int EnemyHealth => 100;
@@ -446,7 +451,7 @@ namespace AshenPaw
                 if (combat != null && combat.TryParry(this, direction)) break;
                 bool heavy = state == State.LungeAttack;
                 int damage = AttackPower(heavy) + Defeats * (Defeats + 7) / 2;
-                if (target.TakeDamage(damage, direction, heavy)) attackLanded = true;
+                if (target.TakeDamage(damage, direction, heavy, damageType)) attackLanded = true;
                 break;
             }
         }
