@@ -9667,7 +9667,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
       propertyPath: wavePrefabs.Array.size
-      value: 3
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
       propertyPath: 'wavePrefabs.Array.data[0]'
@@ -9681,6 +9681,10 @@ PrefabInstance:
       propertyPath: 'wavePrefabs.Array.data[2]'
       value: 
       objectReference: {fileID: 3317792578550996339, guid: 5749bcf595153fe4fa6b4af472ff32a8, type: 3}
+    - target: {fileID: 8920639349560640614, guid: 84701de37a3fd49458f9f92f714e7eda, type: 3}
+      propertyPath: 'wavePrefabs.Array.data[3]'
+      value:
+      objectReference: {fileID: 1992787767907555796, guid: c972d2d37292f744d8af407bbdfa09e7, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

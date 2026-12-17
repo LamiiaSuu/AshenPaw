@@ -68,6 +68,7 @@ namespace AshenPaw
         public int Health { get; private set; }
         public int MaxHealth => dummyMode ? 500 : EnemyHealth + Defeats * (25 + 5 * (Defeats - 1));
         protected virtual int EnemyHealth => 100;
+        protected BoxCollider2D TrainingGround => trainingGround;
         internal bool LevelsUp => trainingGround != null && !dummyMode;
         internal int TrainingLevel { get; private set; } = 1;
         private int Defeats => TrainingLevel - 1;

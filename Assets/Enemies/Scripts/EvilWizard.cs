@@ -117,6 +117,7 @@ namespace AshenPaw
             _ => ForwardHitbox(1.30f, .77f, 2.86f, 1.5f)
         };
 
+        private BoxCollider2D ArenaFloor => arenaFloor != null ? arenaFloor : TrainingGround;
         private Vector2 Position => body != null ? Feet : (Vector2)transform.position;
         private Vector2 BoltOrigin => Position + new Vector2(.88f * facing, .99f);
         private Bounds HexHitbox
@@ -257,9 +258,9 @@ namespace AshenPaw
 
         private bool FindHexGround(float x)
         {
-            if (arenaFloor != null)
+            if (ArenaFloor != null)
             {
-                Bounds floor = arenaFloor.bounds;
+                Bounds floor = ArenaFloor.bounds;
                 x = Mathf.Clamp(x, floor.min.x + HexSize.x * .5f, floor.max.x - HexSize.x * .5f);
                 hexGround = new Vector2(x, floor.max.y);
                 return true;
@@ -352,8 +353,8 @@ namespace AshenPaw
 
         private bool InArena(Vector2 position)
         {
-            if (arenaFloor == null) return true;
-            Bounds floor = arenaFloor.bounds;
+            if (ArenaFloor == null) return true;
+            Bounds floor = ArenaFloor.bounds;
             return position.x >= floor.min.x && position.x <= floor.max.x
                 && position.y >= floor.max.y - .60f && position.y < floor.max.y + 4.10f;
         }
