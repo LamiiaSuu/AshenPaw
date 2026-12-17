@@ -440,6 +440,8 @@ GameObject:
   - component: {fileID: 2511429543514030821}
   - component: {fileID: 149028944064165217}
   - component: {fileID: 686628729467869838}
+  - component: {fileID: 6463099564480131340}
+  - component: {fileID: -142926987870790435}
   m_Layer: 8
   m_Name: Rat
   m_TagString: Enemy
@@ -538,7 +540,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ce5d140d39bc448c99a3f19a03b3e779, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AshenPaw.Rat
   showHitbox: 1
   dummyMode: 0
@@ -554,14 +556,12 @@ MonoBehaviour:
   windupDuration: 0.26
   attackDuration: 0.16
   recoveryDuration: 0.34
-  attackDamage: 3
   secondAttackDuration: 0.16
   lungeRange: 3.35
   lungeWindupDuration: 0.6
   lungeStepDuration: 0.36
   lungeSpeed: 10.1
   lungeAttackDuration: 0.34
-  lungeDamage: 5
   lungeRecoveryDuration: 0.54
   missRecoveryExtra: 0.16
   interruptRecoveryDuration: 0.31
@@ -632,8 +632,155 @@ MonoBehaviour:
   effectSprite: {fileID: 7482667652216324306, guid: a4e1749621430d04ba58964af8e2adcc, type: 3}
   effectMaterial: {fileID: 2100000, guid: e58fdff675357f44a89c9c56db875c58, type: 2}
   ashReward: 20
-  walkStepFrames: 0000000003000000i
+  damageType: 0
+  wavePrefabs: []
+  walkStepFrames: 0000000004000000i
   criticalKnockback: 16
+  attackDamage: 3
+  lungeDamage: 5
+--- !u!82 &6463099564480131340
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3785706402322707878}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &-142926987870790435
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3785706402322707878}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f69681bca416eb841b7ed2689196102a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AshenPaw.TestEnemyAudio
+  windupVolume: 0.25
+  simpleWindup:
+  - {fileID: 8300000, guid: cf895432bae714e4f89591c1bd4b269b, type: 3}
+  - {fileID: 8300000, guid: 05da0c51246150d4e8b98aa1d7965692, type: 3}
+  whirlwindWindup:
+  - {fileID: 8300000, guid: 94b1c2d71f767964da9aa4c13a6bcb3c, type: 3}
+  lungeWindup:
+  - {fileID: 8300000, guid: 94b1c2d71f767964da9aa4c13a6bcb3c, type: 3}
+  attackVolume: 0.25
+  swing:
+  - {fileID: 8300000, guid: d7d728514102c78449b250c1c2184960, type: 3}
+  - {fileID: 8300000, guid: a648ceb5c65929c4e8cc6ad68b2181f3, type: 3}
+  - {fileID: 8300000, guid: 723bd59bc18be844e98e48fb8b946950, type: 3}
+  whirlwindTurn: []
+  finisherSwing: []
+  lungeStep: []
+  lungeStrike: []
+  biteDamage:
+  - {fileID: 8300000, guid: 15b4c6f30a8d31a4fbc79007c3ceedad, type: 3}
+  biteDamageVolume: 0.331
+  heavyBiteDamage:
+  - {fileID: 8300000, guid: 15b4c6f30a8d31a4fbc79007c3ceedad, type: 3}
+  heavyBiteDamageVolume: 0.34
+  deathSounds:
+  - {fileID: 8300000, guid: 3e96171973559e24b9bba3846f976f65, type: 3}
+  - {fileID: 8300000, guid: dc9489c9c35209c4e9d2484a39b5909e, type: 3}
+  deathVolume: 0.415
+  reviveSounds: []
+  reviveVolume: 0.065625
+  footsteps:
+  - {fileID: 8300000, guid: 84aceddef8ace2643a257369de7ac18f, type: 3}
+  footstepsVolume: 0.05
+  volume: 0.2
+  pitchVariation: 0.08
 --- !u!1 &7862829419605729554
 GameObject:
   m_ObjectHideFlags: 0

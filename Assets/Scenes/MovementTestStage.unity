@@ -3787,6 +3787,22 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1453731380}
     m_Modifications:
+    - target: {fileID: -142926987870790435, guid: 262449252bc458d4eb63b15aec370a71, type: 3}
+      propertyPath: footstepsVolume
+      value: 0.05
+      objectReference: {fileID: 0}
+    - target: {fileID: -142926987870790435, guid: 262449252bc458d4eb63b15aec370a71, type: 3}
+      propertyPath: footsteps.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -142926987870790435, guid: 262449252bc458d4eb63b15aec370a71, type: 3}
+      propertyPath: 'footsteps.Array.data[0]'
+      value: 
+      objectReference: {fileID: 8300000, guid: 84aceddef8ace2643a257369de7ac18f, type: 3}
+    - target: {fileID: -142926987870790435, guid: 262449252bc458d4eb63b15aec370a71, type: 3}
+      propertyPath: 'footsteps.Array.data[1]'
+      value: 
+      objectReference: {fileID: 8300000, guid: b14de80676e982644928574d865f9068, type: 3}
     - target: {fileID: 640125981764618674, guid: 262449252bc458d4eb63b15aec370a71, type: 3}
       propertyPath: m_LocalPosition.x
       value: -75.065
@@ -4817,13 +4833,15 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 15b4c6f30a8d31a4fbc79007c3ceedad, type: 3}
   slashDamageSounds:
   - {fileID: 8300000, guid: e214b59061cd4da48a12d793ed580801, type: 3}
+  - {fileID: 8300000, guid: bb120ff7c6bb73744a58ce48e3265538, type: 3}
   magicDamageSounds: []
   deathSounds:
   - {fileID: 8300000, guid: 462fefdb04eab6144923681413d22ece, type: 3}
   deathImpact: {fileID: 8300000, guid: c5c3fb24115d4a649c7ff4df26b8cf48, type: 3}
   footstepVolume: 0.02
   footstepSounds:
-  - {fileID: 8300000, guid: ad486af34ed90774ebfbbc612b6c0f96, type: 3}
+  - {fileID: 8300000, guid: 496ce016cc3c5284b9a1d74bbd59aecb, type: 3}
+  - {fileID: 8300000, guid: 2d9f974d9fad33047bb2d96f633b839e, type: 3}
   movementVolume: 0.56
   jumpWhoosh: {fileID: 8300000, guid: eace3e12a26c4b98ad00ca76d000ad34, type: 3}
   jumpWhooshVolume: 0.06
