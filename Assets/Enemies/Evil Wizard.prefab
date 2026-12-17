@@ -525,7 +525,7 @@ MonoBehaviour:
   wavePrefabs: []
   walkStepFrames: 0300000009000000i
   criticalKnockback: 7
-  maxHealth: 145
+  maxHealth: 80
   reapDamage: 15
   risingDamage: 21
   boltDamage: 16
@@ -1021,7 +1021,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4964776787737920627}
-  m_Text: 145/145
+  m_Text: 80/80
   m_OffsetZ: 0
   m_CharacterSize: 0.042
   m_LineSpacing: 1
