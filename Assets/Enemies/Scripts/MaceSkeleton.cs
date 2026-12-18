@@ -4,7 +4,7 @@ namespace AshenPaw
 {
     public sealed class MaceSkeleton : TestEnemy
     {
-        protected override int EnemyHealth => LevelsUp ? base.EnemyHealth : 115;
+        protected override int EnemyHealth => 100;
         [SerializeField] private int attackDamage = 18;
         [SerializeField, Min(1)] private int lungeDamage = 25;
         protected override int AttackPower(bool heavy) => heavy ? lungeDamage : attackDamage;
