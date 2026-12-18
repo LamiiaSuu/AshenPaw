@@ -12,7 +12,7 @@ namespace AshenPaw
         private static readonly Move[] MidEnraged = { Move.Pursuit, Move.FallingBlade };
         private static readonly Move[] Far = { Move.Pursuit, Move.FallingBlade };
 
-        [SerializeField, Min(1)] private int maxHealth = 440;
+        [SerializeField, Min(1)] private int maxHealth = 400;
         [SerializeField] private BoxCollider2D arenaFloor;
         [SerializeField] private SpriteRenderer dangerTell;
 

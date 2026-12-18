@@ -414,7 +414,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2554186792498393138}
-  m_Text: 440/440
+  m_Text: 400/400
   m_OffsetZ: 0
   m_CharacterSize: 0.042
   m_LineSpacing: 1
@@ -646,7 +646,7 @@ MonoBehaviour:
   ashReward: 180
   walkStepFrames: 0100000004000000
   criticalKnockback: 5.5
-  maxHealth: 440
+  maxHealth: 400
   arenaFloor: {fileID: 0}
   dangerTell: {fileID: 811000000000003}
 --- !u!1 &7862829419605729554
