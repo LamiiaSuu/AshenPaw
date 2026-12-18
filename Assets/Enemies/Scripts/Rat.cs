@@ -16,7 +16,7 @@ namespace AshenPaw
         private int flankSide;
         private const float ChargeTell = .27f;
 
-        protected override int EnemyHealth => 45;
+        protected override int EnemyHealth => 25;
         protected override string EnemyName => "Rat";
         protected override float DeathDuration => 0.50f;
         protected override bool RevivesAutomatically => false;

@@ -414,7 +414,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2554186792498393138}
-  m_Text: 45/45
+  m_Text: 25/25
   m_OffsetZ: 0
   m_CharacterSize: 0.042
   m_LineSpacing: 1
