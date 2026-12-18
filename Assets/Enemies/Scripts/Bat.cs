@@ -12,7 +12,7 @@ namespace AshenPaw
         [SerializeField] private Sprite[] foldFrames = System.Array.Empty<Sprite>();
         [SerializeField] private Sprite[] dropFrames = System.Array.Empty<Sprite>();
         protected override string EnemyName => "Bat";
-        protected override int EnemyHealth => 32;
+        protected override int EnemyHealth => 20;
         protected override float GravityScale => 0f;
         protected override float CorpseGravity => 3f;
         protected override Vector2 BodySize => new(.90f, .58f);
