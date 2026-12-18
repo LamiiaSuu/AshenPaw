@@ -24,7 +24,7 @@ namespace AshenPaw
             public AudioClip[] recovery;
         }
 
-        [SerializeField, Min(1)] private int maxHealth = 80;
+        [SerializeField, Min(1)] private int maxHealth = 65;
         [SerializeField, Min(1)] private int reapDamage = 15;
         [SerializeField, Min(1)] private int risingDamage = 21;
         [SerializeField, Min(1)] private int boltDamage = 16;
